@@ -1175,7 +1175,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.11.41";
+const VERS="2026.11.42";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -2020,12 +2020,20 @@ function fExit(id){const m=S.moves.find(x=>x.id===id);if(!m)return fSalidas();co
   $("ok").onclick=()=>{const d=$("sx_d").value||m.date,old=m.date;m.note=$("sx_n").value.trim();{const q=m.aid?S.animals.find(x=>x.id===m.aid):a;if(q&&q.baja&&q.baja.date===old)q.baja.date=d}
     if(m.type==="Venta"){const v=numP($("sx_m").value)||0,fn=sxFin(m);if(v>0){if(fn){fn.amount=v;fn.date=d;m.fid=fn.id}else{const nf={id:uid(),kind:"ingreso",cat:"Venta de animales",amount:v,date:d,note:"Arete "+m.tag};S.fin.push(nf);m.fid=nf.id}}else if(fn){S.fin=S.fin.filter(x=>x!==fn);delete m.fid}}
     m.date=d;save();fSalidas()};$("cx").onclick=fSalidas}
-function pdfExit(){const L=sxList(),R=sxSum(L),X=[40,95,150,250,330,420],row=(a,b)=>({c:[a,String(b)],x:[40,330],sz:10});
-  const it=[...pdfHead("Reporte de salidas del hato"+(SXY?" - "+SXY:"")+(SXT?" - "+SXN[SXT][0]+"s":"")),...pdfSec("Resumen"),row("Total de salidas",L.length),row("   Ventas",R.c.Venta),row("   Muertes",R.c.Muerte),row("   Robos",R.c.Robo),...(R.c.Venta?[row("Total vendido",R.tot?money(R.tot,2):"sin monto registrado"),...(R.sin?[row("   Ventas sin monto",R.sin)]:[])]:[]),
-  ...pdfSec("Detalle"),{c:["Fecha","Arete","Salida","Nombre","Categoría","Monto"],x:X,b:1,sz:9},
-  ...L.flatMap(x=>[{c:[fmt(x.date),x.tag||"-",SXN[x.type][0],x.name||"Sin nombre",x.cat||"-",x.type==="Venta"?(x.amount?money(x.amount,2):"Sin monto"):""],x:X,sz:9},...(x.owner?[{c:["   Dueño: "+x.owner],sz:8}]:[]),...(x.note?wrapT("   "+(x.type==="Venta"?"Comprador / nota: ":x.type==="Muerte"?"Causa: ":"Detalle: ")+x.note,110,8):[])]),...(L.length?[]:[{c:["No hay salidas en este período."],sz:9}])];
+function pdfExit(){const L=sxList(),n=CG.length+1,x=[40,140,190,255,310,365,420,465,515],H={c:["Salida","Vacas","Vaquill.","Novillos","Terneras","Terneros","Toros","Otros","Total"],x,b:1,sz:8,line:1},
+  X=[40,95,150,260,335,385,480],HD={c:["Fecha","Arete","Nombre","Categoría","Salida","Comprador / causa","Monto"],x:X,b:1,sz:8,line:1},O={};
+  L.forEach(e=>{const o=e.owner||"Sin dueño";(O[o]=O[o]||[]).push(e)});
+  const gi=e=>{const g=CG.findIndex(z=>z[1].includes(e.cat));return g<0?n-1:g},mat=E=>{const M={},T=Array(n).fill(0);E.forEach(e=>{M[e.type]=M[e.type]||Array(n).fill(0);M[e.type][gi(e)]++;T[gi(e)]++});return{M,T}},
+  mrows=E=>{const{M,T}=mat(E);return[...Object.keys(SXN).filter(k=>M[k]).map(k=>({c:[SXN[k][0],...M[k],M[k].reduce((u,v)=>u+v,0)].map(String),x,sz:8})),{c:["Total",...T,T.reduce((u,v)=>u+v,0)].map(String),x,b:1,sz:8,line:1}]},
+  it=[...pdfHead("Salidas del hato por dueño, categoría y tipo"+(SXY?" - "+SXY:"")+(SXT?" - "+SXN[SXT][0]+"s":""))];
+  if(!L.length)it.push({c:["No hay salidas en este período."],sz:9});
+  Object.keys(O).sort().forEach(o=>{const E=O[o],V=E.filter(e=>e.type==="Venta"),tv=V.reduce((u,e)=>u+(e.amount||0),0);
+    it.push(...pdfSec(o+" ("+E.length+")"),H,...mrows(E).map((r,i,A)=>i===A.length-1?{...r,c:["Total "+o,...r.c.slice(1)]}:r),{c:[""],sz:4},HD,
+      ...E.map(e=>({c:[fmt(e.date),e.tag||"-",e.orphan?"Sin animal asociado":e.name||"Sin nombre",e.cat||"-",SXN[e.type][0],e.note||"-",e.type==="Venta"?(e.amount?money(e.amount,2):"Sin monto"):""],x:X,sz:8})),
+      ...(V.length?[{c:["Total vendido por "+o+": "+(tv?money(tv,2):"sin monto registrado")+(V.some(e=>!e.amount)&&tv?"  ("+V.filter(e=>!e.amount).length+" venta"+(V.filter(e=>!e.amount).length>1?"s":"")+" sin monto)":"")],b:1,sz:8}]:[]))});
+  if(L.length){const V=L.filter(e=>e.type==="Venta"),tv=V.reduce((u,e)=>u+(e.amount||0),0);it.push(...pdfSec("Resumen general"),{c:["Todos los dueños juntos"],sz:8},H,...mrows(L).map((r,i,A)=>i===A.length-1?{...r,c:["Total general",...r.c.slice(1)]}:r),
+    ...(V.length?[{c:["Total vendido: "+(tv?money(tv,2):"sin monto registrado")+(V.some(e=>!e.amount)&&tv?"  ("+V.filter(e=>!e.amount).length+" sin monto)":"")],b:1,sz:9}]:[]))}
   sharePDF("salidas-hato-"+today()+".pdf",it)}
-
 function dmSheet(k){const m=[...S.moves].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30),inv=invRows("mes"),t=today(),F=fem(),R={pre:0,ser:0,vac:0,par:0};F.forEach(a=>{const z=rs(a.id).st;if(z==="preñada")R.pre++;else if(z==="servida")R.ser++;else if(z==="vacía")R.vac++;else if(z==="parida")R.par++});
   const ret=S.events.filter(e=>until(e)&&until(e)>=t).sort((a,b)=>until(a).localeCompare(until(b)));
   const B={inv:["📦 Inventario del mes",`<table class="rt">${inv.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`],
