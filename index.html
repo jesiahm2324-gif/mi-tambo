@@ -362,7 +362,7 @@ function fAlertas(){const L=alerts(),G=[["lret","🥛 Leche en retiro (no enviar
 function setIcon(){const l=$("ati"),lg=S.meta.iconSrc==="app"?"icon-180.png":((S.meta.prof||{}).logo||"icon-180.png");if(l&&l.getAttribute("href")!==lg)l.setAttribute("href",lg)}
 let BATLOW=false;try{navigator.getBattery&&navigator.getBattery().then(b=>{const f=()=>{BATLOW=!b.charging&&b.level<.2;try{render()}catch(e){}};b.addEventListener("levelchange",f);b.addEventListener("chargingchange",f);BATLOW=!b.charging&&b.level<.2})}catch(e){}
 function render(){
-  norm();{const th=S.meta.theme;if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th);else document.documentElement.removeAttribute("data-theme")}{const R=document.documentElement,g=S.meta.glass,pl=S.meta.pal;if(pl==="clasico")R.removeAttribute("data-pal");else R.setAttribute("data-pal",["turquesa","azul","atardecer","noche"].includes(pl)?pl:"verde");if(g==="0"||g==="s")R.setAttribute("data-glass",g);else R.removeAttribute("data-glass");if(S.meta.anim==="0"||BATLOW)R.setAttribute("data-anim","0");else R.removeAttribute("data-anim")}setIcon();$("gear").style.display=tab==="rebano"?"":"none";$("tags").innerHTML=S.animals.map(a=>`<option value="${esc(a.tag)}">${esc(a.name)}</option>`).join("");$("pots").innerHTML=potreros().map(p=>`<option value="${esc(p)}">`).join("");
+  norm();{const th=S.meta.theme;if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th);else document.documentElement.removeAttribute("data-theme")}{const R=document.documentElement,g=S.meta.glass,pl=S.meta.pal;if(pl==="clasico")R.removeAttribute("data-pal");else R.setAttribute("data-pal",["turquesa","azul","atardecer","noche"].includes(pl)?pl:"verde");if(g==="0"||g==="s")R.setAttribute("data-glass",g);else R.removeAttribute("data-glass");if(S.meta.anim==="0"||BATLOW)R.setAttribute("data-anim","0");else R.removeAttribute("data-anim")}setIcon();$("gear").style.display=tab==="rebano"?"":"none";$("tags").innerHTML=act().map(a=>`<option value="${esc(a.tag)}">${esc(a.name)}</option>`).join("");$("pots").innerHTML=potreros().map(p=>`<option value="${esc(p)}">`).join("");
   const NA=alerts().length;
   const tabs=[["rebano","establo","Rebaño"],["animales","vaca","Animales"],["sanidad","jeringa","Sanidad"],["repro","latido","Preñez"],["caja","billete","Caja"]];
   $("nav").innerHTML=tabs.map(t=>`<a href="#" data-t="${t[0]}" class="${tab===t[0]?"on":""}"><b>${t[0]==="animales"?`<span class="cwi"><i class="d"></i><i class="l"></i></span>`:ic(t[1])}</b>${t[2]}</a>`).join("")+`<a href="#" id="nmenu" class="${$("dw")&&$("dw").classList.contains("on")?"on":""}"><b>${ic("grid")}</b>Menú</a>`;
@@ -569,7 +569,7 @@ function fRepro(E){E=E||{};const F=fem();if(!F.length)return alert("Primero carg
     if(type==="Servicio"){r.stype=x1;r.detail=x1+(x2?" · "+pname(x2):"");r.bull=x2;if(ed&&oldD&&d>oldD)S.repro.filter(z=>z.aid===a.id&&z.type==="Diagnóstico"&&!z.man&&z.date>=oldD&&z.date<d).forEach(z=>z.date=d)}
     if(type==="Diagnóstico"){r.result=x1;r.detail=x2;r.bull=$("x4")?$("x4").value:"";if(x1==="Preñada"){const sv=S.repro.filter(z=>z.aid===a.id&&z.type==="Servicio"&&z.date<=d).sort((p,q)=>q.date.localeCompare(p.date))[0];const pd=$("x3").value||(sv?sv.date:"");r.man=!!$("x3").value&&!(sv&&$("x3").value===sv.date);r.preg=pd;r.due=pd?addD(pd,GEST):(ed&&r.due)||""}else{r.due="";r.preg=""}}
     if(type==="Parto"){if(ed){const p=(E.detail||"").split(" · ");p[0]=x3;r.detail=p.join(" · ")}else{r.detail=x3+" · "+x1+(x2?" #"+x2:"");
-      if(x1!=="Mortinato"&&x2){if(!isSN(x2)&&act().some(z=>z.tag===x2))return alert("Esa caravana ya existe");
+      if(x1!=="Mortinato"&&x2){if(!isSN(x2)&&act().some(z=>z.tag===x2))return alert("Esa caravana ya existe");if(soldTag(x2))return;
         S.animals.push({id:uid(),tag:x2,name:"",cat:x1==="Hembra"?"Ternera":"Ternero",born:d,breed:"",mom:refOf(a),dad:rs(a.id).bull||"",owner:a.owner||"",pot:a.pot||"",status:"activo"});
         S.moves.push({id:uid(),type:"Nacimiento",tag:x2,date:d,note:"Madre #"+a.tag})}
       a.cat="Vaca en ordeñe"}}
@@ -1178,7 +1178,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.05";
+const VERS="2026.12.06";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1543,7 +1543,7 @@ function fAnimal(a){a=a||{};
   let ph=a.photo||"";
   $("f_ph").onchange=e=>{const f=e.target.files[0];if(f)shrink(f,d=>{ph=d;$("pv").src=d;$("pv").style.display="block"})};
   $("ok").onclick=()=>{const tag=$("f_tag").value.trim();if(!tag)return alert("Falta la caravana");
-    if(!isSN(tag)&&S.animals.some(x=>x.tag===tag&&x.id!==a.id&&x.status!=="baja"))return alert("Esa caravana ya existe");
+    if(!isSN(tag)&&S.animals.some(x=>x.tag===tag&&x.id!==a.id&&x.status!=="baja"))return alert("Esa caravana ya existe");if(soldTag(tag,a.id))return;
     {const b=$("f_born").value,m=[];if(b){if(b>today())m.push("La fecha de nacimiento ("+fmt(b)+") es futura.");else if(dd(today(),b)>25*365)m.push("Esa fecha de nacimiento da más de 25 años de edad.");
       const mom=$("f_mom").value.trim();const M=mom&&S.animals.find(x=>x.tag===mom&&x.id!==a.id);if(M&&M.born&&b&&M.born>=b)m.push("La madre #"+mom+" nació después (o el mismo día) que este animal.");
       if(a.id){const first=S.repro.filter(r=>r.aid===a.id).map(r=>r.date).sort()[0];if(first&&first<=b)m.push("Este animal tiene eventos reproductivos (desde "+fmt(first)+") anteriores a su nacimiento.")}}
@@ -1614,7 +1614,7 @@ function fMov(){
   $("f_t").onchange=tg;tg();
   $("ok").onclick=()=>{const type=$("f_t").value,bj=type==="Venta"||type==="Muerte"||type==="Robo",sel=bj?byId($("f_s").value):null,tag=bj?(sel?sel.tag:""):$("f_g").value.trim();if(!tag)return alert(bj?"Elegí el animal de la lista":"Falta el arete");
     const ex=bj?sel:act().find(a=>a.tag===tag),d=$("f_d").value||today();
-    if(type==="Nacimiento"||type==="Compra"){if(ex&&!isSN(tag))return alert("Esa caravana ya existe");
+    if(type==="Nacimiento"||type==="Compra"){if(ex&&!isSN(tag))return alert("Esa caravana ya existe");if(soldTag(tag))return;
       if(!dupCheck({tag,name:$("f_nm").value.trim(),owner:$("f_ow").value,born:type==="Nacimiento"?d:($("f_bd").value||"")}))return;
       S.animals.push({id:uid(),tag,name:$("f_nm").value.trim(),photo:mph,cat:$("f_c").value,born:type==="Nacimiento"?d:($("f_bd").value||""),breed:$("f_br").value.trim(),owner:$("f_ow").value,mom:$("f_mo").value.trim(),dad:$("f_pa").value.trim(),pot:$("f_po").value.trim(),status:"activo"})}
     else{if(!ex)return alert("No encontré un animal activo con esa caravana");ex.status="baja";ex.baja={type,date:d}}
@@ -2036,6 +2036,7 @@ const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036
 const stx=a=>a.status==="baja"?((a.baja&&a.baja.type)||"Salida")+(a.baja&&a.baja.date?" el "+fmt(a.baja.date):""):"En existencia";
 const sameNm=(a,b)=>nrm(a.name)&&nrm(a.name)===nrm(b.name)&&nrm(a.owner)===nrm(b.owner)&&(!a.born||!b.born||a.born===b.born);
 const sameAn=(a,b)=>a.id!==b.id&&((!isSN(a.tag)&&a.tag&&a.tag===b.tag&&a.status!=="baja"&&b.status!=="baja")||sameNm(a,b));
+function soldTag(tag,id){if(!tag||isSN(tag))return false;const x=S.animals.find(z=>z.status==="baja"&&z.tag===tag&&z.id!==id);if(!x)return false;alert("⛔ El arete #"+tag+" pertenece a un animal que ya salió de la finca ("+(x.name||"sin nombre")+" · "+stx(x).toLowerCase()+").\n\nLos animales que salen no regresan, por eso no se puede registrar otra vez ese arete.");return true}
 function dupCheck(o){const M=S.animals.filter(x=>sameAn({...o,id:"~"},x));if(!M.length)return true;
   const t=M.map(x=>"#"+x.tag+" "+(x.name||"sin nombre")+" · "+x.cat+" · "+stx(x)).join("\n");
   const strong=M.find(x=>x.status!=="baja"&&(!isSN(o.tag)&&o.tag===x.tag||(o.born&&x.born&&o.born===x.born)));
