@@ -1178,7 +1178,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.06";
+const VERS="2026.12.07";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1598,8 +1598,8 @@ function fPlan(){const P2=vacPlan(),t=today();
 function fPlanItem(p){p=p||{};sheet(`<h1>${p.id?"Editar":"Nueva"} vacuna del plan</h1><label>Nombre de la vacuna *</label><input id="pv_n" value="${esc(p.name)}"><label>Frecuencia</label><select id="pv_m">${[3,4,6,12,24].map(n=>`<option value="${n}" ${n===(p.months||12)?"selected":""}>${n===12?"Anual (cada 12 meses)":n===24?"Cada 2 años":"Cada "+n+" meses"}</option>`).join("")}</select><button id="ok">Guardar</button><br><br>${p.id?'<button class="d" id="del">Quitar del plan</button><br><br>':""}<button class="s" id="cx">Cancelar</button>`);
   $("ok").onclick=()=>{const n=$("pv_n").value.trim();if(!n)return alert("Falta el nombre");const o={name:n,months:+$("pv_m").value};if(p.id)Object.assign(p,o);else vacPlan().push({id:uid(),...o});save();fPlan()};
   if(p.id)$("del").onclick=()=>{S.meta.vacPlan=vacPlan().filter(x=>x!==p);save();fPlan()};$("cx").onclick=fPlan}
-function fMov(){
-  sheet(`<h1>Movimiento de rebaño</h1>
+function fMov(pre){pre=pre||{};
+  sheet(`<h1>Movimiento de rebaño</h1>${pre.msg?`<div style="background:#173b34;color:#3fae78;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:700;margin-bottom:6px">${esc(pre.msg)}</div>`:""}
   <label>Tipo</label><select id="f_t">${opts(MOV)}</select>
   <div id="gn"><label>N.º de arete / caravana *</label><input id="f_g" list="tags"></div><div id="gs"><label>Animal que sale del inventario *</label><select id="f_s">${[...act()].sort((a,b)=>a.tag.localeCompare(b.tag,"es",{numeric:true})).map(a=>`<option value="${a.id}">#${esc(a.tag)} ${esc(a.name)} · ${a.cat}</option>`).join("")}</select></div>
   <div id="nw"><label>Categoría</label>${catSel("f_c","Ternera")}</div>
@@ -1609,16 +1609,17 @@ function fMov(){
   <label>Foto del animal</label><div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:10px"><img id="mv_pv" class="ph" style="width:64px;height:64px;display:none"><input type="file" id="mv_f" accept="image/*" style="margin:0"></div></div>
   <label>Monto (solo compra o venta; se registra en Caja)</label><input id="f_m" inputmode="decimal">
   <label>Nota (comprador, causa…)</label><input id="f_n">
-  <button id="ok">Guardar</button><br><br><button class="s" id="cx">Cancelar</button>`);
+  <button id="ok2">✅ Guardar y registrar otro</button><br><br><button class="s" id="ok">Guardar y salir</button><br><br><button class="s" id="cx" style="border:0;opacity:.8">Cancelar</button>`);
   const tg=()=>{const n=["Nacimiento","Compra"].includes($("f_t").value);$("nw").style.display=n?"block":"none";$("nw2").style.display=n?"block":"none";$("gn").style.display=n?"block":"none";$("gs").style.display=n?"none":"block";$("bdw").style.display=$("f_t").value==="Compra"?"block":"none"};let mph="";$("mv_f").onchange=e=>{const f=e.target.files[0];if(f)shrink(f,d=>{mph=d;$("mv_pv").src=d;$("mv_pv").style.display="block"})};potNew("f_po","");lnew("f_ow","","ownList","Nombre del dueño");catNew("f_c","Ternera");parNew("f_mo","",0);parNew("f_pa","",1);
-  $("f_t").onchange=tg;tg();
-  $("ok").onclick=()=>{const type=$("f_t").value,bj=type==="Venta"||type==="Muerte"||type==="Robo",sel=bj?byId($("f_s").value):null,tag=bj?(sel?sel.tag:""):$("f_g").value.trim();if(!tag)return alert(bj?"Elegí el animal de la lista":"Falta el arete");
-    const ex=bj?sel:act().find(a=>a.tag===tag),d=$("f_d").value||today();
+  if(pre.t)$("f_t").value=pre.t;if(pre.d)$("f_d").value=pre.d;$("f_t").onchange=tg;tg();
+  const sv=more=>{const type=$("f_t").value,bj=type==="Venta"||type==="Muerte"||type==="Robo",sel=bj?byId($("f_s").value):null,tag=bj?(sel?sel.tag:""):$("f_g").value.trim();if(!tag)return alert(bj?"Elegí el animal de la lista":"Falta el arete");
+    const ex=bj?sel:act().find(a=>a.tag===tag),d=$("f_d").value||today(),nmS=bj?(sel&&sel.name||""):$("f_nm").value.trim();
     if(type==="Nacimiento"||type==="Compra"){if(ex&&!isSN(tag))return alert("Esa caravana ya existe");if(soldTag(tag))return;
       if(!dupCheck({tag,name:$("f_nm").value.trim(),owner:$("f_ow").value,born:type==="Nacimiento"?d:($("f_bd").value||"")}))return;
       S.animals.push({id:uid(),tag,name:$("f_nm").value.trim(),photo:mph,cat:$("f_c").value,born:type==="Nacimiento"?d:($("f_bd").value||""),breed:$("f_br").value.trim(),owner:$("f_ow").value,mom:$("f_mo").value.trim(),dad:$("f_pa").value.trim(),pot:$("f_po").value.trim(),status:"activo"})}
     else{if(!ex)return alert("No encontré un animal activo con esa caravana");ex.status="baja";ex.baja={type,date:d}}
-    S.moves.push({id:uid(),type,tag,date:d,note:$("f_n").value.trim(),...(bj&&ex?{aid:ex.id}:{})});freshFix();const mt=parseFloat($("f_m").value.replace(",","."));if(mt>0&&(type==="Venta"||type==="Compra"))S.fin.push({id:uid(),kind:type==="Venta"?"ingreso":"gasto",cat:type==="Venta"?"Venta de animales":"Compra de animales",amount:mt,date:d,note:"Arete "+tag});save();close();render()};
+    S.moves.push({id:uid(),type,tag,date:d,note:$("f_n").value.trim(),...(bj&&ex?{aid:ex.id}:{})});freshFix();const mt=parseFloat($("f_m").value.replace(",","."));if(mt>0&&(type==="Venta"||type==="Compra"))S.fin.push({id:uid(),kind:type==="Venta"?"ingreso":"gasto",cat:type==="Venta"?"Venta de animales":"Compra de animales",amount:mt,date:d,note:"Arete "+tag});save();close();render();if(more)fMov({t:type,d,msg:"✅ "+type+" registrada · #"+tag+(nmS?" "+nmS:"")})};
+  $("ok").onclick=()=>sv(0);$("ok2").onclick=()=>sv(1);
   $("cx").onclick=close}
 
 /* ===== Lactancias y partos por vaca ===== */
