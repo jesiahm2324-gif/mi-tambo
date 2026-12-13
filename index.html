@@ -911,6 +911,9 @@ function mkPDF(items,embed){const W=595,H=842,M=40,pages=[],imgs=[];let cur=[],y
     if(it.chart){const c=it.chart,hx=h=>{const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(" ")};if(y-c.h-8<M)np();const top=y-4;
       c.prim.forEach(p=>{if(p.k==="r")cur.push(`${hx(p.c)} rg ${(M+p.x).toFixed(1)} ${(top-p.y-p.h).toFixed(1)} ${p.w.toFixed(1)} ${p.h.toFixed(1)} re f`);
         else if(p.k==="p")cur.push(`${hx(p.c)} rg `+p.p.map((q,i)=>`${(M+q[0]).toFixed(1)} ${(top-q[1]).toFixed(1)} ${i?"l":"m"}`).join(" ")+" f");
+        else if(p.k==="i"){const r=p.d/2,cx=M+p.cx,cyy=top-p.cy,q=.5523*r,P=`${(cx+r).toFixed(1)} ${cyy.toFixed(1)} m ${(cx+r).toFixed(1)} ${(cyy+q).toFixed(1)} ${(cx+q).toFixed(1)} ${(cyy+r).toFixed(1)} ${cx.toFixed(1)} ${(cyy+r).toFixed(1)} c ${(cx-q).toFixed(1)} ${(cyy+r).toFixed(1)} ${(cx-r).toFixed(1)} ${(cyy+q).toFixed(1)} ${(cx-r).toFixed(1)} ${cyy.toFixed(1)} c ${(cx-r).toFixed(1)} ${(cyy-q).toFixed(1)} ${(cx-q).toFixed(1)} ${(cyy-r).toFixed(1)} ${cx.toFixed(1)} ${(cyy-r).toFixed(1)} c ${(cx+q).toFixed(1)} ${(cyy-r).toFixed(1)} ${(cx+r).toFixed(1)} ${(cyy-q).toFixed(1)} ${(cx+r).toFixed(1)} ${cyy.toFixed(1)} c`;let ok=0;
+          if(p.src&&/^data:image\/jpe?g/.test(p.src)){try{const j=jpg(p.src),k0=Math.max(p.d/j.w,p.d/j.h),pw=j.w*k0,ph=j.h*k0,k=imgs.push(j)-1;cur.push(`q ${P} W n ${pw.toFixed(1)} 0 0 ${ph.toFixed(1)} ${(cx-pw/2).toFixed(1)} ${(cyy-ph/2).toFixed(1)} cm /Im${k} Do Q`);ok=1}catch(e){}}
+          if(!ok)cur.push(`0.902 0.918 0.941 rg ${P} f`);cur.push(`0.72 0.76 0.82 RG 0.5 w ${P} S`)}
         else if(p.k==="l")cur.push(`${hx(p.c)} RG 0.4 w ${(M+p.x1).toFixed(1)} ${(top-p.y1).toFixed(1)} m ${(M+p.x2).toFixed(1)} ${(top-p.y2).toFixed(1)} l S`);
         else if(p.k==="t"){const q=raw(p.t),w=q.length*p.s*.5,x=M+p.x-(p.a==="m"?w/2:p.a==="e"?w:0);cur.push(`${hx(p.c||"#444444")} rg BT /F1 ${p.s} Tf ${x.toFixed(1)} ${(top-p.y).toFixed(1)} Td (${E(q)}) Tj ET`)}});
       cur.push("0 g");y=top-c.h-6;return}
@@ -983,7 +986,7 @@ function geomBars(items,cols,W,H,legend){const pr=[],L=34,B=22,T=legend?32:18,R=
     pr.push({k:"t",x:cx,y:H-7,s:8,t:it.l,a:"m",c:"#555555"})});
   (legend||[]).forEach((t,i)=>{pr.push({k:"r",x:L+i*90,y:4,w:9,h:9,c:cols[i]});pr.push({k:"t",x:L+i*90+13,y:12,s:8,t,a:"s",c:"#444444"})});
   return {prim:pr,w:W,h:H}}
-function chartSVG(c){return `<svg viewBox="0 0 ${c.w} ${c.h}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Helvetica,Arial,sans-serif">${c.prim.map(p=>p.k==="r"?`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.c}"/>`:p.k==="p"?`<polygon points="${p.p.map(q=>q.join(",")).join(" ")}" fill="${p.c}"/>`:p.k==="l"?`<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${p.c}" stroke-width=".6"/>`:`<text x="${p.x}" y="${p.y}" font-size="${p.s}" text-anchor="${p.a==="m"?"middle":p.a==="e"?"end":"start"}" ${p.c==="#333333"||p.c==="#444444"?`style="fill:#333"`:""}>${esc(p.t)}</text>`).join("")}</svg>`}
+function chartSVG(c){return `<svg viewBox="0 0 ${c.w} ${c.h}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Helvetica,Arial,sans-serif">${c.prim.map(p=>p.k==="r"?`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.c}"/>`:p.k==="p"?`<polygon points="${p.p.map(q=>q.join(",")).join(" ")}" fill="${p.c}"/>`:p.k==="i"?`<clipPath id="cp${p.cx}_${p.cy}"><circle cx="${p.cx}" cy="${p.cy}" r="${p.d/2}"/></clipPath>${p.src?`<image href="${p.src}" x="${p.cx-p.d/2}" y="${p.cy-p.d/2}" width="${p.d}" height="${p.d}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${p.cx}_${p.cy})"/>`:`<circle cx="${p.cx}" cy="${p.cy}" r="${p.d/2}" fill="#e6eaf0"/>`}<circle cx="${p.cx}" cy="${p.cy}" r="${p.d/2}" fill="none" stroke="#b8c2d0" stroke-width=".6"/>`:p.k==="l"?`<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${p.c}" stroke-width=".6"/>`:`<text x="${p.x}" y="${p.y}" font-size="${p.s}" text-anchor="${p.a==="m"?"middle":p.a==="e"?"end":"start"}" ${p.c==="#333333"||p.c==="#444444"?`style="fill:#333"`:""}>${esc(p.t)}</text>`).join("")}</svg>`}
 const chartBox=(t,c)=>`<div class="chart"><div class="ct">${esc(t)}</div>${chartSVG(c)}</div>`;
 const dimM=M=>+mEndD(M).slice(8),mAvgD=M=>{const t=today();return M===t.slice(0,7)?+t.slice(8):dimM(M)};
 function wkRows(M){const e=mEndD(M),t=today(),o=[];let w=wkOf(M+"-01");if(w<M+"-01")w=addD(w,7);while(w<=e){const f=addD(w,6);o.push({s:w,f,tot:milkDays(w,f).tot,open:f>=t,fut:w>t});w=addD(w,7)}return o}
@@ -1179,14 +1182,14 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.10";
+const VERS="2026.12.11";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
 function pdfList(ids){const A=[...act()].filter(a=>!ids||ids.has(a.id)).sort(byAge),x=[40,100,180,252,285,340,420,487];
   sharePDF("listado-animales-"+today()+".pdf",[...pdfHead("Listado de animales"+(ids?" ("+A.length+" seleccionados)":"")),{c:["Ordenado de mayor a menor edad"],sz:8},{c:["Arete","Nombre","Categoría","Sexo","Edad","Dueño","Madre","Padre"],x,b:1,sz:8,line:1},...A.map(a=>({c:[a.tag,a.name,a.cat,sexo(a),edadC(a.born),a.owner,pname(a.mom),pname(a.dad)],x,sz:8})),{c:["Total de animales: "+A.length],b:1,sz:10}])}
 function cvItems(a){const rp=S.repro.filter(e=>e.aid===a.id).sort((p,q)=>p.date.localeCompare(q.date)),ev=S.events.filter(e=>e.aid===a.id||e.aid==="ALL").sort((p,q)=>p.date.localeCompare(q.date)),x=[40,110,250];
-  return [...pdfHead("Hoja de vida: "+raw(a)+(a.owner?"  (Dueño: "+a.owner+")":"")),...(a.photo?[{img:a.photo,w:150}]:[]),...hvRows(a).map(r=>({c:[r[0],String(r[1])],x:[40,200],sz:10})),...(isM(a.cat)?[]:[...pdfSec("Eventos reproductivos"),...(rp.length?rp.map(e=>({c:[fmt(e.date),e.type+(e.result?" "+e.result:""),(e.detail||"")+(e.due?" - parto prob. "+fmt(e.due):"")],x,sz:9})):[{c:["Sin registros"],sz:9}])]),...pdfSec("Sanidad"),...(ev.length?ev.map(e=>({c:[fmt(e.date),e.type,(e.product||"")+(e.next?" - próx. "+fmt(e.next):"")],x,sz:9})):[{c:["Sin registros"],sz:9}]),...(pedHas(a)?[{need:pedPrims(a).h+40}]:[]),...pdfSec("Árbol genealógico"),...(pedHas(a)?[{chart:pedPrims(a)}]:[{c:["Sin padres registrados"],sz:9}])]}
+  return [...pdfHead("Hoja de vida: "+raw(a)+(a.owner?"  (Dueño: "+a.owner+")":"")),...(a.photo?[{img:a.photo,w:150}]:[]),...hvRows(a).map(r=>({c:[r[0],String(r[1])],x:[40,200],sz:10})),...(isM(a.cat)?[]:[...pdfSec("Eventos reproductivos"),...(rp.length?rp.map(e=>({c:[fmt(e.date),e.type+(e.result?" "+e.result:""),(e.detail||"")+(e.due?" - parto prob. "+fmt(e.due):"")],x,sz:9})):[{c:["Sin registros"],sz:9}])]),...pdfSec("Sanidad"),...(ev.length?ev.map(e=>({c:[fmt(e.date),e.type,(e.product||"")+(e.next?" - próx. "+fmt(e.next):"")],x,sz:9})):[{c:["Sin registros"],sz:9}]),...(pedHas(a)?[{need:pedPrims(a).h+40}]:[]),...pdfSec("Árbol genealógico"),...(pedHas(a)?[{chart:pedPrims(a)}]:[{c:["Sin padres ni crías registrados"],sz:9}])]}
 function pdfCV(a){sharePDF("hoja-de-vida-"+a.tag+".pdf",cvItems(a))}
 function pdfCVs(ids){const L=act().filter(a=>ids.has(a.id)).sort(byAge),it=[];L.forEach((a,i)=>{if(i)it.push({brk:1});it.push(...cvItems(a))});sharePDF("hojas-de-vida-"+today()+".pdf",it)}
 function pdfCaja(k){if(CU())return pdfCaja2(k);return pdfCaja0(k)}
@@ -1810,7 +1813,7 @@ function detail(a){
   const hs=ev.map(e=>`<div class="card"><div class="row"><span class="b">${e.type}</span><span class="mu">${fmt(e.date)}</span></div><div class="mu">${esc(e.product)}${e.note?" · "+esc(e.note):""}</div></div>`).join("")||'<p class="mu">Sin registros.</p>';
   sheet(`${a.photo?`<img src="${a.photo}" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-bottom:10px">`:""}<h1>${nm(a)}</h1><p class="mu">${a.cat}${a.born?" · Nació "+fmt(a.born):""}${a.breed?" · "+esc(a.breed):""}${a.owner?" · Dueño: "+esc(a.owner):""}</p>
   ${fsec("hv","📋","Hoja de vida",[a.born?edad(a.born):"",M?"":nb+(nb===1?" parto":" partos"),M?"":st.st].filter(Boolean).join(" · ")||a.cat,hb)}
-   ${fsec("pd","🌳","Árbol genealógico",pedHas(a)?"Hasta bisabuelos":"Sin padres registrados",pedHas(a)?`<div style="background:#fff;border-radius:12px;padding:10px;overflow-x:auto"><div style="width:640px">${chartSVG(pedPrims(a)).replace("<svg ",'<svg style="width:640px;display:block" ')}</div></div><p class="mu" style="margin-top:6px">Deslizá hacia el costado para ver todo. El árbol también sale al final de la hoja de vida en PDF.</p>`:`<p class="mu">Registrá la madre y el padre en «Editar» para ver el árbol.</p>`)}
+   ${fsec("pd","🌳","Árbol genealógico",pedHas(a)?"Padres, animal y "+pedKids(a).length+(pedKids(a).length===1?" cría":" crías"):"Sin padres ni crías registrados",pedHas(a)?`<div style="background:#fff;border-radius:12px;padding:10px;overflow-x:auto"><div style="width:640px">${chartSVG(pedPrims(a)).replace("<svg ",'<svg style="width:640px;display:block" ')}</div></div><p class="mu" style="margin-top:6px">Deslizá hacia el costado para ver todo. El árbol también sale al final de la hoja de vida en PDF.</p>`:`<p class="mu">Registrá la madre y el padre en «Editar», o las crías, para ver el árbol.</p>`)}
   ${fsec("w","⚖️","Peso",W[0]?W[0].kg+" kg · "+fmt(W[0].date)+gdp(a):"Sin pesos",wb+'<button class="s" id="wk">⚖️ Registrar peso (kg)</button><br><br>')}
   ${M?"":fsec("rp","🐄","Reproducción",st.st+(st.due?" · parto "+fmt(st.due):""),rb+(st.st==="preñada"?'<button class="s" id="pg">📅 Fecha de preñez / parto probable</button><br><br>':"")+(st.st==="servida"?'<button class="s" id="cfm">✅ Confirmar preñez</button><br><br>':""))}
   ${M?"":evSecs(a)}
@@ -2035,20 +2038,33 @@ function fPlanoEd(){if(!plCur())return fPlano();const draft=!!PLDRAFT&&PLDRAFT.i
   if($("pl_dup"))$("pl_dup").onclick=()=>{const q=JSON.parse(JSON.stringify(plCur()));q.id=uid();q.name=plNm(q)+" (copia)";(q.ex||[]).forEach(x=>x.id=uid());plAll().push(q);S.meta.planoSel=q.id;save();fPlanoEd()};
   $("pl_del").onclick=()=>{if(!confirm(draft?"¿Descartar este plano sin guardar?":"¿Eliminar «"+plNm(plCur())+"»? No se puede deshacer."))return;if(draft){fPlano();return}S.meta.planos=plAll().filter(x=>x.id!==S.meta.planoSel);S.meta.planoSel=null;save();fPlano()};plOut()}
 /* ===== Árbol genealógico ===== */
-function pedNode(v,slot){if(!v)return{k:"u"};const k=slot==="dad"?"m":"h";if(String(v).startsWith("s:")){const z=S.sires.find(x=>x.id===v.slice(2));return{k:"m",n:z?z.name:"(toro eliminado)",t:"Semental"}}const x=byRef(v);return x?{k,n:x.name||("#"+x.tag),t:x.name?"#"+x.tag:"",a:x}:{k,n:String(v),t:""}}
-function pedPrims(a){const X=[0,130,260,390],W=116,H=26,G=30,Y0=18,B={m:"#4a90e2",h:"#e0709a",me:"#2f7d4f",u:"#aab4c3"},F={m:"#eef4fc",h:"#fdf0f5",me:"#e3f2ea",u:"#ffffff"};
-  const lv=[[{k:"me",n:a.name||("#"+a.tag),t:a.name?"#"+a.tag:"",a}]];
-  for(let g=1;g<4;g++){const r=[];lv[g-1].forEach(p=>{const x=p.a;r.push(pedNode(x&&x.dad,"dad"));r.push(pedNode(x&&x.mom,"mom"))});lv.push(r)}
-  const pr=[],cut=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n-2)+"..":t};
-  ["Animal","Padres","Abuelos","Bisabuelos"].forEach((t,i)=>pr.push({k:"t",x:X[i],y:9,s:7,t,c:"#666666",a:"s"}));
-  pr.push({k:"t",x:0,y:Y0+8*G+8,s:7,t:"Azul = macho · Rosa = hembra · Gris = sin registro",c:"#666666",a:"s"});
-  const cy=[];cy[3]=[...Array(8)].map((_,i)=>Y0+i*G);cy[2]=[0,1,2,3].map(i=>(cy[3][2*i]+cy[3][2*i+1])/2);cy[1]=[0,1].map(i=>(cy[2][2*i]+cy[2][2*i+1])/2);cy[0]=[(cy[1][0]+cy[1][1])/2];
+function pedNode(v,slot){if(!v)return{k:"u"};const k=slot==="dad"?"m":"h";if(String(v).startsWith("s:")){const z=S.sires.find(x=>x.id===v.slice(2));return{k:"m",n:z?z.name:"(toro eliminado)",t:"Semental",ph:z&&z.photo}}const x=byRef(v);return x?{k,n:x.name||("#"+x.tag),t:x.name?"#"+x.tag:"",ph:x.photo}:{k,n:String(v),t:""}}
+const isDadOf=(x,a)=>x.dad&&(x.dad==="id:"+a.id||(x.dad===a.tag&&!dupTag(a.tag)));
+const pedKids=a=>S.animals.filter(x=>x.id!==a.id&&(isMom(x,a)||isDadOf(x,a))).sort((p,q)=>(p.born||"9").localeCompare(q.born||"9"));
+const pedHas=a=>!!(a.mom||a.dad||pedKids(a).length);
+function pedPrims(a){const X=[0,182,364],W=150,H=46,G=56,Y0=20,D=34,B={m:"#4a90e2",h:"#e0709a",me:"#2f7d4f",u:"#aab4c3"},F={m:"#eef4fc",h:"#fdf0f5",me:"#e3f2ea",u:"#ffffff"};
+  const cut=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n-2)+"..":t};
+  let kids=pedKids(a),more=0;if(kids.length>12){more=kids.length-11;kids=kids.slice(0,11)}
+  const rows=Math.max(kids.length+(more?1:0),3),pr=[];
+  const kn=kids.map(x=>({k:isM(x.cat)?"m":"h",n:x.name||("#"+x.tag),t:(x.name?"#"+x.tag+" · ":"")+(x.born?edadS(x.born):""),ph:x.photo}));
+  if(more)kn.push({k:"u",n:"+"+more+" crías más",t:"ver listado de animales"});
+  const cy=kn.map((_,i)=>Y0+i*G),mid=Y0+(rows*G-(G-H))/2,pd=pedNode(a.dad,"dad"),pm=pedNode(a.mom,"mom");
+  const dy=mid-G*0.95,my=mid+G*0.95;
+  ["Padres","Animal","Crías ("+kids.length+(more?"+"+more:"")+")"].forEach((t,i)=>pr.push({k:"t",x:X[i],y:9,s:7,t,c:"#666666",a:"s"}));
+  const card=(x,y,n)=>{pr.push({k:"r",x,y,w:W,h:H,c:B[n.k]});pr.push({k:"r",x:x+1,y:y+1,w:W-2,h:H-2,c:F[n.k]});
+    if(n.k!=="u"||n.n){pr.push({k:"i",cx:x+6+D/2,cy:y+H/2,d:D,src:n.ph||""})}
+    const tx=x+6+D+6,cl=Math.floor((W-D-18)/4);
+    pr.push({k:"t",x:tx,y:y+(n.t?19:H/2+3),s:8,t:cut(n.n||"—",cl),c:"#222222",a:"s"});if(n.t)pr.push({k:"t",x:tx,y:y+31,s:6.5,t:cut(n.t,Math.floor((W-D-18)/3.4)),c:"#666666",a:"s"})};
+  card(X[1],mid,{k:"me",n:a.name||("#"+a.tag),t:a.name?"#"+a.tag:"",ph:a.photo});
+  card(X[0],dy,pd);card(X[0],my,pm);
+  kn.forEach((n,i)=>card(X[2],cy[i],n));
+  if(!kn.length)card(X[2],mid,{k:"u",n:"Sin crías registradas",t:""});
   const ln=(x1,y1,x2,y2)=>pr.push({k:"l",x1,y1,x2,y2,c:"#9aa8bc"});
-  for(let g=0;g<4;g++)lv[g].forEach((n,i)=>{const x=X[g],y=cy[g][i],kk=n.k;pr.push({k:"r",x,y,w:W,h:H,c:B[kk]});pr.push({k:"r",x:x+1,y:y+1,w:W-2,h:H-2,c:F[kk]});
-    pr.push({k:"t",x:x+5,y:y+(n.n?11:16),s:8,t:cut(n.n||"—",21),c:"#222222",a:"s"});if(n.t)pr.push({k:"t",x:x+5,y:y+21,s:6.5,t:cut(n.t,26),c:"#666666",a:"s"});
-    if(g<3){const x1=x+W,xv=x1+7;ln(x1,y+H/2,xv,y+H/2);const a1=cy[g+1][2*i]+H/2,a2=cy[g+1][2*i+1]+H/2;ln(xv,a1,xv,a2);ln(xv,a1,X[g+1],a1);ln(xv,a2,X[g+1],a2)}});
-  return{prim:pr,w:515,h:Y0+8*G+12}}
-const pedHas=a=>!!(a.mom||a.dad);
+  {const xr=X[0]+W,xv=xr+15;ln(xr,dy+H/2,xv,dy+H/2);ln(xr,my+H/2,xv,my+H/2);ln(xv,dy+H/2,xv,my+H/2);ln(xv,mid+H/2,X[1],mid+H/2)}
+  if(kn.length){const xr=X[1]+W,xv=xr+15,ys=cy.map(y=>y+H/2);ln(xr,mid+H/2,xv,mid+H/2);ln(xv,Math.min(...ys),xv,Math.max(...ys));ys.forEach(y=>ln(xv,y,X[2],y))}
+  else{const xr=X[1]+W;ln(xr,mid+H/2,X[2],mid+H/2)}
+  pr.push({k:"t",x:0,y:Y0+rows*G+4,s:7,t:"Azul = macho · Rosa = hembra · Gris = sin registro",c:"#666666",a:"s"});
+  return{prim:pr,w:515,h:Y0+rows*G+10}}
 /* ===== Duplicados ===== */
 const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const stx=a=>a.status==="baja"?((a.baja&&a.baja.type)||"Salida")+(a.baja&&a.baja.date?" el "+fmt(a.baja.date):""):"En existencia";
