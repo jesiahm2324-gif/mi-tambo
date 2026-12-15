@@ -1182,7 +1182,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.17";
+const VERS="2026.12.18";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1274,14 +1274,14 @@ function resumenFinal(A){const owner=a=>a.owner||"Sin dueño",pot=a=>a.pot||"Sin
   const own=[...new Set(A.map(owner))].sort((u,v)=>u.localeCompare(v,"es")),pts=[...new Set(A.map(pot))].sort((u,v)=>u==="Sin potrero"?1:v==="Sin potrero"?-1:u.localeCompare(v,"es"));
   const cnt=(f)=>A.filter(f).length,st=(L,i)=>{const w=Math.max(34,Math.floor(350/L));return 150+i*w};
   const hd=["Vaquillona"].length;const C=cats.length,xs=[40,...Array.from({length:C+3},(_,i)=>150+i*Math.floor(350/(C+3)))];
-  const tab=(title,first,keys,kf)=>{const H={c:[first,...cats,"Hembras","Machos","Total"],x:xs,b:1,sz:8,line:1},row=(lab,f)=>({c:[lab,...cats.map(c=>cnt(a=>f(a)&&(a.cat||"-")===c)),cnt(a=>f(a)&&fem(a)),cnt(a=>f(a)&&!fem(a)),cnt(f)].map(String),x:xs,sz:8});
-    return [...pdfSec(title),H,...keys.map(k=>row(k,a=>kf(a)===k)),{...row("TOTAL",()=>true),b:1,line:1}]};
-  const xp=[40,...Array.from({length:pts.length+1},(_,i)=>150+i*Math.floor(350/(pts.length+1)))];
-  const cross=[...pdfSec("Dueño × ubicación"),{c:["Dueño",...pts,"Total"],x:xp,b:1,sz:8,line:1},...own.map(o=>({c:[o,...pts.map(p=>{const n=cnt(a=>owner(a)===o&&pot(a)===p);return n?String(n):"-"}),String(cnt(a=>owner(a)===o))],x:xp,sz:8})),{c:["TOTAL",...pts.map(p=>String(cnt(a=>pot(a)===p))),String(A.length)],x:xp,b:1,sz:8,line:1}];
+  const row=(lab,f,o)=>({c:[lab,...cats.map(c=>cnt(a=>f(a)&&(a.cat||"-")===c)),cnt(a=>f(a)&&fem(a)),cnt(a=>f(a)&&!fem(a)),cnt(f)].map(String),x:xs,sz:8,...(o||{})});
+  const H={c:["Dueño / Ubicación",...cats,"Hembras","Machos","Total"],x:xs,b:1,sz:8,line:1};
+  const body=[];own.forEach(o=>{const fo=a=>owner(a)===o;body.push(row(o,fo,{b:1,cc:Array(C+4).fill("#1f5d3a")}));[...new Set(A.filter(fo).map(pot))].sort((u,v)=>u==="Sin potrero"?1:v==="Sin potrero"?-1:u.localeCompare(v,"es")).forEach(p=>body.push(row("    "+p,a=>fo(a)&&pot(a)===p)))});
+  const tabU=[...pdfSec("Por dueño y ubicación"),H,...body,row("TOTAL GENERAL",()=>true,{b:1,line:1})];
   const tl=[[A.length,"Animales sin arete"],[cnt(fem),"Hembras"],[cnt(a=>!fem(a)),"Machos"],[own.length,"Dueños"],[pts.length,"Potreros"]],pr=[],tw=95;
   pr.push({k:"r",x:0,y:0,w:515,h:22,c:"#e4f0e7"},{k:"r",x:0,y:0,w:6,h:22,c:"#2f7d4f"},{k:"t",x:14,y:15,s:11,t:"RESUMEN FINAL",c:"#17402c",a:"s",b:1});
   tl.forEach((t,i)=>{const x=i*(tw+10);pr.push({k:"r",x,y:30,w:tw,h:36,c:"#cfe3d4"},{k:"r",x:x+.7,y:30.7,w:tw-1.4,h:34.6,c:"#f3f8f4"},{k:"t",x:x+8,y:48,s:15,t:String(t[0]),c:"#1f4d3a",a:"s",b:1},{k:"t",x:x+8,y:60,s:7,t:t[1],c:"#555555",a:"s"})});
-  return [{need:60+(own.length+pts.length+own.length+8)*12+90},{c:[""],sz:6},{chart:{prim:pr,w:515,h:68}},...tab("Por dueño","Dueño",own,owner),...tab("Por ubicación (potrero)","Potrero",pts,pot),...cross]}
+  return [{need:130+(own.length+body.length+3)*12},{c:[""],sz:6},{chart:{prim:pr,w:515,h:68}},...tabU]}
 function pdfSinArete(){const A=act().filter(a=>isSN(a.tag)||!String(a.tag||"").trim()).sort(byAge),O={};A.forEach(a=>{const o=a.owner||"Sin dueño",p=a.pot||"Sin potrero";(O[o]=O[o]||{});(O[o][p]=O[o][p]||[]).push(a)});
   const x=[40,150,240,285,365,450],H={c:["Nombre","Categoría","Sexo","Edad","Raza","Madre"],x,b:1,sz:8,line:1},it=[...pdfHead("Animales sin arete (SN)"),{c:["Total sin arete: "+A.length+" · ordenados de mayor a menor edad"],b:1,sz:9}];
   if(!A.length)it.push({c:["No hay animales sin arete."],sz:9});
