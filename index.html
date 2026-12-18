@@ -303,10 +303,14 @@ const PAL=["#2fb36f","#3b8ee0","#e0a41f","#e0558c","#f07c33","#8a6fe0","#1fb5a8"
 const animAll=()=>act().filter(a=>(!aCat||a.cat===aCat)&&(a.tag+" "+a.name+" "+a.cat+" "+(a.owner||"")).toLowerCase().includes(q.toLowerCase())).sort(byAge);let S={animals:[],events:[],moves:[]},tab="rebano",q="";
 const norm=()=>{S.animals=S.animals||[];S.notes=S.notes||[];S.fx=S.fx||[];{const key=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," "),cm={};S.animals.forEach(a=>{if(a.owner){const k=key(a.owner);if(!cm[k])cm[k]=a.owner}});S.animals.forEach(a=>{if(a.owner)a.owner=cm[key(a.owner)]})}S.animals=S.animals||[];S.events=S.events||[];S.moves=S.moves||[];S.repro=S.repro||[];S.fin=S.fin||[];S.meta=S.meta||{};S.tools=S.tools||[];S.milk=S.milk||[];S.potlog=S.potlog||[];S.weights=S.weights||[];S.cond=S.cond||[];S.evals=S.evals||[];S.sires=S.sires||[];S.dams=S.dams||[];try{sireMig()}catch(e){}try{gestMig()}catch(e){}try{freshFix()}catch(e){}CATS.length=0;CATS.push(...CAT0,...(S.meta.catList||[]).map(c=>c.name));if(!S.meta.milkGal){const f=cfg().unit==="gal"?(+cfg().gl||4):3.785;S.milk.forEach(m=>{m.l=Math.round(m.l/f*10)/10});S.meta.milkGal=true}linkPairs()};
 const IDB=()=>new Promise((res,rej)=>{const r=indexedDB.open("mitambo",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const idbGet=async()=>{const d=await IDB();return new Promise((res,rej)=>{const q=d.transaction("kv").objectStore("kv").get("S");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
-const idbSet=async v=>{const d=await IDB();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,"S");t.oncomplete=res;t.onerror=()=>rej(t.error)})};
+const FR=()=>{try{const r=JSON.parse(localStorage.getItem("mt_fincas")||"null");if(r&&r.list&&r.list.length)return r}catch(e){}return{list:[{id:"f1",key:"S",name:"",n:0}]}};
+const FA=()=>{let a="";try{a=localStorage.getItem("mt_fa")||""}catch(e){}const r=FR();return r.list.find(x=>x.id===a)||r.list[0]};
+const FKEY=()=>FA().key,FALL=()=>FA().key==="S"?"tambo":"tambo_"+FA().id;
+const frSync=()=>{try{const r=FR(),a=FA(),it=r.list.find(x=>x.id===a.id),nm=((S.meta||{}).prof||{}).name||"",n=(S.animals||[]).filter(x=>x.status!=="baja").length;if(it.name!==nm||it.n!==n||!localStorage.getItem("mt_fincas")){it.name=nm;it.n=n;localStorage.setItem("mt_fincas",JSON.stringify(r))}}catch(e){}};
+const idbGet=async()=>{const d=await IDB();return new Promise((res,rej)=>{const q=d.transaction("kv").objectStore("kv").get(FKEY());q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+const idbSet=async v=>{const d=await IDB();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,FKEY());t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 norm();
-let svT=0;const save=()=>{const v=JSON.stringify(S);clearTimeout(svT);svT=setTimeout(()=>idbSet(v).catch(()=>{try{localStorage.setItem("tambo",v)}catch(e){alert("No se pudo guardar. Revisá el espacio del teléfono y hacé un respaldo.")}}),150)};
+let svT=0;const save=()=>{const v=JSON.stringify(S);clearTimeout(svT);svT=setTimeout(()=>{frSync();idbSet(v).catch(()=>{try{localStorage.setItem(FALL(),v)}catch(e){alert("No se pudo guardar. Revisá el espacio del teléfono y hacé un respaldo.")}})},150)};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>{const x=new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
@@ -753,7 +757,7 @@ const secHA=z=>z.map((x,i)=>rqH("s"+i,x.h,`<table class="rt">${x.r.map(r=>`<tr><
 /* ===== Respaldo de un toque ===== */
 const bkAgo=lb=>{if(!lb)return"nunca";const n=dd(today(),lb);return n<=0?"hoy":n===1?"ayer":"hace "+n+" días"};
 const bkCard=()=>{const lb=S.meta.lastBackup,due=bkDue();return `<div class="card" style="${due?"border:2px solid #e0a020":""}"><div class="b">💾 Respaldo de tus datos</div><div class="mu" style="margin:3px 0 10px">${due?"Falta el respaldo de esta semana. ":"✅ Al día. "}Último respaldo: <b>${bkAgo(lb)}</b>${lb?" ("+fmt(lb)+")":""}. Cada domingo la App te lo recuerda.</div><button id="rs_now">📤 Respaldar ahora</button><br><br><button class="s" id="rs_res">♻️ Restaurar un respaldo</button></div>`};
-async function bkShare(){const t=today(),f=new File([JSON.stringify({app:"mi-tambo",v:2,date:new Date().toISOString(),data:{...S,meta:{...S.meta,lastBackup:t}}})],"respaldo-tambo-"+t+".json",{type:"application/json"});
+async function bkShare(){const t=today(),f=new File([JSON.stringify({app:"mi-tambo",v:2,date:new Date().toISOString(),data:{...S,meta:{...S.meta,lastBackup:t}}})],"respaldo-tambo"+fTag()+"-"+t+".json",{type:"application/json"});
   const done=()=>{S.meta.lastBackup=t;save();render();alert("✅ Respaldo guardado.\nGuardalo también en Archivos (iCloud) o enviátelo por WhatsApp para tenerlo fuera del teléfono.")};
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});done();return}}catch(e){if(e&&e.name==="AbortError")return}
   try{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);done()}catch(e){alert("No se pudo guardar el archivo. Probá desde Reportes y respaldo.")}}
@@ -768,9 +772,9 @@ function restoreBk(txt){let d,j;try{const k=txt.indexOf("MITAMBOBK:");if(k>=0){c
   sheet(`<h1>♻️ Restaurar respaldo</h1><div class="card"><div class="b">${j.date?"Respaldo del "+fmt(j.date.slice(0,10)):"Respaldo"}</div><div class="md"></div>${row("🐄 Animales",d.animals.length)}${row("📋 Eventos",nv)}${row("🥛 Leche",ml?"hasta el "+fmt(ml):"sin registros")}${row("💰 Caja",(d.fin||[]).length+" movimiento"+((d.fin||[]).length===1?"":"s"))}${row("📝 Notas",(d.notes||[]).length)}</div>
   <div class="card" style="border:2px solid #e0a020"><div class="mu">Esto reemplaza lo que hay ahora en este teléfono (<b>${S.animals.length} animal${S.animals.length===1?"":"es"}</b>). Antes de reemplazar, la App guarda una copia de lo actual para poder <b>deshacer</b>.</div></div><button id="ok">Restaurar este respaldo</button><br><br><button class="s" id="cx">Cancelar</button>`);
   $("cx").onclick=close;
-  $("ok").onclick=async()=>{try{await kvSet("S_prev",JSON.stringify({date:new Date().toISOString(),S}))}catch(e){if(!confirm("No pude guardar la copia para deshacer. ¿Restaurar de todos modos?"))return}
+  $("ok").onclick=async()=>{try{await kvSet(FKEY()+"_prev",JSON.stringify({date:new Date().toISOString(),S}))}catch(e){if(!confirm("No pude guardar la copia para deshacer. ¿Restaurar de todos modos?"))return}
     S={...d};norm();save();close();render();alert("✅ Respaldo restaurado.\nSi te equivocaste de archivo, en Reportes y respaldo podés deshacer.")}}
-async function bkUndo(){let v;try{v=await kvGet("S_prev")}catch(e){}if(!v)return alert("No hay una restauración para deshacer.");const o=JSON.parse(v);if(!confirm("¿Volver a los datos que tenías antes de restaurar ("+(o.S.animals||[]).length+" animales)?"))return;S=o.S;norm();save();close();render();alert("✅ Listo, volviste a tus datos anteriores.")}
+async function bkUndo(){let v;try{v=await kvGet(FKEY()+"_prev")}catch(e){}if(!v)return alert("No hay una restauración para deshacer.");const o=JSON.parse(v);if(!confirm("¿Volver a los datos que tenías antes de restaurar ("+(o.S.animals||[]).length+" animales)?"))return;S=o.S;norm();save();close();render();alert("✅ Listo, volviste a tus datos anteriores.")}
 function fRep(per){per=per||"mes";
   sheet(`<h1>Reportes y respaldo</h1>
   <label>Período del reporte</label><select id="rper">${Object.entries(PER).map(([k,v])=>`<option value="${k}" ${k===per?"selected":""}>${v}</option>`).join("")}</select>
@@ -795,7 +799,7 @@ function fRep(per){per=per||"mes";
   $("b5").onclick=()=>pdfBackup(()=>{S.meta.lastBackup=t;persist();fRep(per);render()});
   $("b2").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBk)};
   $("b4").onclick=()=>restoreBk($("b3").value);
-  kvGet("S_prev").then(v=>{if(v&&$("b4")){const b=document.createElement("button");b.className="s";b.textContent="↩️ Deshacer la última restauración";b.style.marginTop="10px";b.onclick=bkUndo;$("b4").after(b)}}).catch(()=>{});
+  kvGet(FKEY()+"_prev").then(v=>{if(v&&$("b4")){const b=document.createElement("button");b.className="s";b.textContent="↩️ Deshacer la última restauración";b.style.marginTop="10px";b.onclick=bkUndo;$("b4").after(b)}}).catch(()=>{});
   $("cx").onclick=close}
 const persist=()=>save();
 function ageP(d){if(!d)return null;const a=new Date(d+"T00:00"),n=new Date();n.setHours(0,0,0,0);if(a>n)return null;let y=n.getFullYear()-a.getFullYear(),m=n.getMonth()-a.getMonth(),x=n.getDate()-a.getDate();if(x<0){m--;x+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}return[y,m,x]}
@@ -1156,7 +1160,7 @@ async function licCheck(code){
     const d=JSON.parse(new TextDecoder().decode(unb64u(p)));
     if(d.d!==devId())return{st:"dev",name:d.n};
     const t=nowD();if(d.e&&t>d.e)return{st:"exp",name:d.n,exp:d.e};
-    return{st:"ok",name:d.n,exp:d.e||"",days:d.e?dd(d.e,t):null}}
+    return{st:"ok",name:d.n,m:d.m?1:0,exp:d.e||"",days:d.e?dd(d.e,t):null}}
   catch(e){return{st:"bad"}}}
 /* ===== Renovación automática (renovaciones.json) ===== */
 const sha=async t=>new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)));
@@ -1182,7 +1186,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.18";
+const VERS="2026.12.19";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1416,6 +1420,7 @@ function fSet(){const pp=S.meta.people||[],lst=k=>pp.filter(p=>p.kind===k).map(p
   const SX=(k,col,t,sub,body)=>`<div class="mi" data-sx="${k}"><span class="mg" style="--c1:${col[0]};--c2:${col[1]};--c3:${col[2]}">${ic(col[3])}</span><span class="mt"><b>${t}</b><small>${sub||""}</small></span><span class="mc">${ic("chev")}</span></div><div class="mb" id="sx_${k}" style="display:none">${body}</div>`;
   const nW=pp.filter(p=>p.kind==="Trabajador").length,nC=pp.filter(p=>p.kind==="Contacto").length,thN=S.meta.theme==="dark"?"Oscuro":S.meta.theme==="light"?"Claro":"Automático",curN=(CUR.find(x=>x[0]===(cfg().cur||"C$"))||[0,cfg().cur||"C$"])[1];
   sheet(`<h1>⚙️ Ajustes</h1>${licCard()}<div class="card mn">
+  ${isAdm()?MNI("",["#a8832f","#7c5a10","#4a3508","establo"],"Mis fincas","Activa: "+esc(P().name||"sin nombre")+" · "+FR().list.length+(FR().list.length===1?" finca":" fincas"),"data-fincas"):""}
   ${MNI("",["#3b8f6a","#1f5a43","#123226","establo"],"Finca",esc(P().name)||"Configurar perfil de la finca","data-prof2")}
   ${SX("tra",["#6aa9e8","#2f6fb5","#1b4478","users"],"Trabajadores",nW?nW+" registrado"+(nW>1?"s":""):"Sin registros",lst("Trabajador")+'<button class="s" id="ap1">+ Agregar trabajador</button>')}
   ${SX("con",["#e0709a","#b0376a","#6e1d40","phone"],"Contactos",nC?nC+" registrado"+(nC>1?"s":""):"Sin registros",lst("Contacto")+'<button class="s" id="ap2">+ Agregar contacto</button>')}
@@ -1464,6 +1469,31 @@ function hdr(){const p=P(),A=act(),c={};A.forEach(x=>c[x.cat]=(c[x.cat]||0)+1);
   <div class="tc">${CATS.map((k,i)=>`<div class="tk" style="--k:${cc[i%cc.length]}"><span class="tkn">${k}</span><b>${c[k]||0}</b><i style="--w:${Math.round((c[k]||0)/mx*100)}%"></i></div>`).join("")}<div class="tk tt" style="${CATS.length%2?"":"grid-column:1/-1"}"><span class="tg">${ic("cow")}</span><span class="tkn">Total de animales</span><b>${A.length}</b></div></div></div>`}
 const profHtml=()=>{const p=P();return (p.name||p.logo)?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">${p.logo?`<img src="${p.logo}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:""}<div><div style="font-size:20px;font-weight:700">${esc(p.name)}</div><div style="color:#666;font-size:13px">${esc(pinfo(p,1))}</div></div></div>`:""};
 const profT=()=>{const p=P(),l=[p.name,pinfo(p,1)].filter(Boolean).join("\n");return l?l+"\n":""};
+/* ===== Mis fincas (solo administrador) ===== */
+const isAdm=()=>!!(LIC&&LIC.st==="ok"&&(LIC.m||/jairo\s+mej[ií]a|jesiah/i.test(LIC.name||"")));
+const fTag=()=>{try{if(!isAdm()||FR().list.length<2)return"";const n=String(P().name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return n?"-"+n:""}catch(e){return""}};
+async function goFinca(id){clearTimeout(svT);try{await idbSet(JSON.stringify(S))}catch(e){}frSync();try{localStorage.setItem("mt_fa",id)}catch(e){}location.reload()}
+function fFincas(){frSync();const r=FR(),a=FA();
+  sheet(`<h1>🏡 Mis fincas</h1><p class="mu">Cada finca tiene sus propios animales, leche, finanzas, trabajadores y reportes. Solo vos, como administrador, ves esta opción.</p>
+  ${r.list.map(f=>`<div class="card" data-fid="${f.id}" style="${f.id===a.id?"border:2px solid var(--ok,#3fb6a8)":""}"><div class="row"><span class="b">${esc(f.name||"Finca sin nombre")}</span>${f.id===a.id?'<span class="tag">Activa ✓</span>':""}</div><div class="mu">${f.n||0} animales${f.id===a.id?"":" · tocá para entrar"}</div></div>`).join("")}
+  <br><button id="nf">➕ Agregar otra finca</button><br><br><button class="s" id="cx">Cerrar</button>`);
+  document.querySelectorAll("[data-fid]").forEach(el=>el.onclick=()=>{if(el.dataset.fid===a.id)return;goFinca(el.dataset.fid)});
+  $("nf").onclick=fFincaNew;$("cx").onclick=close}
+function fFincaNew(){let lg="";
+  sheet(`<h1>Nueva finca</h1><p class="mu">Empieza vacía, con sus propios datos. Tu finca actual no se toca.</p>
+  <label>Nombre de la finca *</label><input id="n_n" placeholder="Ej. Finca La Esperanza">
+  <label>Titular o responsable</label><input id="n_o">
+  <label>Localidad</label><input id="n_l">
+  <label>Teléfono</label><input id="n_t" inputmode="tel">
+  <label>Logo (opcional)</label><div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:10px"><img id="n_pv" class="ph" style="width:64px;height:64px;display:none"><input type="file" id="n_f" accept="image/*" style="margin:0"></div>
+  <button id="ok">Crear y entrar</button><br><br><button class="s" id="cx">Cancelar</button>`);
+  $("n_f").onchange=e=>{const f=e.target.files[0];if(f)shrink(f,u=>{lg=u;$("n_pv").src=u;$("n_pv").style.display="block"})};
+  $("cx").onclick=fFincas;
+  $("ok").onclick=async()=>{const n=$("n_n").value.trim();if(!n)return alert("Falta el nombre de la finca");if(FR().list.some(f=>(f.name||"").toLowerCase()===n.toLowerCase()))return alert("Ya tenés una finca con ese nombre");
+    if(!confirm("¿Crear la finca «"+n+"» y entrar a ella? Tu finca actual queda guardada tal cual."))return;
+    try{clearTimeout(svT);await idbSet(JSON.stringify(S));frSync();const r=FR(),id="f"+Date.now().toString(36),key="S_"+id;
+      await kvSet(key,JSON.stringify({animals:[],events:[],moves:[],meta:{prof:{name:n,owner:$("n_o").value.trim(),loc:$("n_l").value.trim(),phone:$("n_t").value.trim(),logo:lg}}}));
+      r.list.push({id,key,name:n,n:0});localStorage.setItem("mt_fincas",JSON.stringify(r));await goFinca(id)}catch(e){alert("No pude crear la finca: "+e)}}}
 function fProf(){const p=P();let lg=p.logo||"";
   sheet(`<h1>Perfil de la lechería</h1>
   <label>Nombre de la lechería / ganadería</label><input id="p_n" value="${esc(p.name)}">
@@ -1532,7 +1562,7 @@ function gbOk(sel){const bad=[...document.querySelectorAll(sel)].filter(i=>/[.,]
 const mN=v=>GB()?gbStr(v):(+v||0).toFixed(1);
 const sgn=v=>Math.abs(v)<1e-9?"0":(v<0?"−":"+")+gbStr(Math.abs(v));
 function gbConv(x,fw){x=+x||0;const w=Math.floor(x+1e-9);if(fw){const d=Math.round((x-w)*10);return d<=3&&Math.abs((x-w)*10-d)<1e-6?w+d/4:x}const q=Math.round((x-w)*4);return q<4&&Math.abs((x-w)*4-q)<1e-6?w+q/10:x}
-function gbToggle(on){let odd=0;const ms=S.milk||[];try{kvSet("S_gb_prev",JSON.stringify(ms))}catch(e){}
+function gbToggle(on){let odd=0;const ms=S.milk||[];try{kvSet(FKEY()+"_gb_prev",JSON.stringify(ms))}catch(e){}
   ms.forEach(m=>{["l","am","pm"].forEach(k=>{if(m[k]==null)return;const v=gbConv(m[k],on);if(v===+m[k]&&(+m[k])%1!==0)odd++;m[k]=Math.round(v*1000)/1000});if(m.am!=null||m.pm!=null)m.l=Math.round(((+m.am||0)+(+m.pm||0))*1000)/1000});
   S.meta.gb=on;save();render();return odd}
 function gbAsk(){const on=!S.meta.gb;
@@ -1904,7 +1934,7 @@ function drawer(){const p=P(),A=act(),L=alerts(),inv=invRows("mes"),m=[...S.move
   <h4>Trabajadores</h4>
   ${(()=>{const q=lqSum();return I("data-liq",["#6aa9e8","#2f6fb5","#1b4478","billete"],"Liquidación laboral",q?`${q.n} trabajador${q.n>1?"es":""} · hoy ${money(q.tot,2)}`:"Calculada con la ley de Nicaragua")})()}
   <h4>Cuenta</h4>
-  ${I("data-prof2",["#3b8f6a","#1f5a43","#123226","establo"],"Perfil de la finca")}${I("data-lic",["#a8832f","#7c5a10","#4a3508","shield"],"Mi acceso y versión","Versión "+VERS)}`;
+  ${isAdm()?I("data-fincas",["#a8832f","#7c5a10","#4a3508","establo"],"Mis fincas",esc(P().name||"")):""}${I("data-prof2",["#3b8f6a","#1f5a43","#123226","establo"],"Perfil de la finca")}${I("data-lic",["#a8832f","#7c5a10","#4a3508","shield"],"Mi acceso y versión","Versión "+VERS)}`;
   const nb=$("mbtn");if(nb){const u=L.length;nb.innerHTML="☰"+(u?`<i>${u}</i>`:"")}}
 
 /* ===== Medir con GPS y con foto ===== */
@@ -2205,7 +2235,7 @@ document.addEventListener("click",e=>{
   const dm=e.target.closest("[data-dmn]");if(dm){drOpen(false);dmSheet(dm.dataset.dmn);DRB=true;return}
   if(e.target.closest("#dp [data-plano]")){drOpen(false);fPlano();DRB=true;return}
   if(e.target.closest("#dp [data-liq]")){drOpen(false);fLiq();DRB=true;return}
-  if(e.target.closest("#dp [data-t],#dp [data-qa],#dp [data-al],#dp [data-nts],#dp [data-sires],#dp [data-milk],#dp [data-an],#dp [data-rep],#dp [data-tools],#dp [data-prof2],#dp [data-lic]")){drOpen(false);DRB=true;setTimeout(()=>{if($("sh").style.display!=="flex")DRB=false},400)}
+  if(e.target.closest("#dp [data-t],#dp [data-qa],#dp [data-al],#dp [data-nts],#dp [data-sires],#dp [data-milk],#dp [data-an],#dp [data-rep],#dp [data-tools],#dp [data-prof2],#dp [data-fincas],#dp [data-lic]")){drOpen(false);DRB=true;setTimeout(()=>{if($("sh").style.display!=="flex")DRB=false},400)}
 },true);
 document.addEventListener("click",e=>{
   {const L=e.target.closest("a");if(L&&!L.dataset.t)return}
@@ -2238,6 +2268,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-pl]")){pdfList();return}
   if(e.target.closest("[data-er]")){fER("mes");return}
   {const cp=e.target.closest("[data-cp]");if(cp){pdfCaja(cp.dataset.cp);return}}
+  if(e.target.closest("[data-fincas]")){fFincas();return}
   if(e.target.closest("[data-prof2]")){fProf();return}
   const pe=e.target.closest("[data-pe]");if(pe){const p=S.meta.people.find(x=>x.id===pe.dataset.pe);fPerson(p.kind,p);return}
   if(e.target.closest("[data-sm]")){selMode=!selMode;SEL.clear();render();return}
@@ -2262,7 +2293,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="sh")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;aLim=50;if(tab==="animales"){const app=$("app"),t=document.createElement("div");t.innerHTML=UL(vAnimales());const o=[...app.children],nw=[...t.children],ix=o.findIndex(c=>c.contains(e.target));if(ix>=0&&ix<nw.length&&nw[ix].querySelector("#q")){o.slice(ix+1).forEach(c=>c.remove());nw.slice(ix+1).forEach(c=>app.appendChild(c));return}}const p=e.target.selectionStart;render();const i=$("q");i.focus();i.setSelectionRange(p,p)}});
 $("gear").onclick=fSet;$("fab").onclick=()=>tab==="rebano"?fMov():tab==="animales"?fAnimal():tab==="sanidad"?fSan():tab==="repro"?fRepro():fFin();
-(async()=>{try{const v=await idbGet();if(v)S=JSON.parse(v);else{const r=localStorage.getItem("tambo");if(r){S=JSON.parse(r);save()}}}catch(e){}
+(async()=>{try{const v=await idbGet();if(v)S=JSON.parse(v);else{const r=localStorage.getItem(FALL());if(r){S=JSON.parse(r);save()}}}catch(e){}
   norm();if(await licInit()){render();renBg()}else{const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
