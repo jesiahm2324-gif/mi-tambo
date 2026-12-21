@@ -137,6 +137,12 @@ nav a b{display:flex;justify-content:center;filter:none;opacity:1;font-size:inhe
 .rt4 .rv{font:700 38px/1 var(--sf);font-variant-numeric:tabular-nums;margin:10px 0 2px;color:var(--c2)}.rt4 .rlb{font-size:13px;color:var(--mu);min-height:32px;line-height:1.2}
 .rt4 .rb2{height:5px;border-radius:5px;background:color-mix(in srgb,var(--bd) 70%,transparent);margin-top:6px;overflow:hidden}.rt4 .rb2 i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--c1),var(--c2));min-width:3px}
 .pp .pill{display:inline-block!important;flex:none;width:auto!important;min-width:0}.pp .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}.pp .pn small{font-weight:400;color:var(--mu);font-size:13px;margin-left:6px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.g3>div{background:color-mix(in srgb,var(--bd) 45%,transparent);border-radius:10px;padding:6px 7px;min-width:0}.g3 small{display:block;font-size:11px;color:var(--mu);white-space:nowrap}.g3 b{font-size:13.5px;white-space:nowrap}.g3 .gd{color:#3fb67a}.g3 .pk{color:#e0709a}.g3 .nv{font-size:11.5px;color:#d9a62e;white-space:normal;line-height:1.2;display:block}.lb2{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mu);margin-top:5px}.lb2 .rsv{text-decoration:underline;padding:3px 0}
+.lhc{padding:11px 15px}.lhc .lt .sm{font:400 12.5px var(--sf);color:var(--mu);margin-left:2px}.lh .lt[data-lht],.tk .lt[data-tkt]{cursor:pointer}
+.tk{padding:11px 15px}.tk .lt{display:flex;align-items:center;gap:8px;font:600 15px var(--sf);flex-wrap:wrap}.tk .lt .ti2{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(145deg,#52c58a,#2a8a5a);box-shadow:0 2px 0 #1b5a3a}.tk .lt .ti2 svg{width:17px;height:17px}
+.tkc{display:inline-block;border-radius:10px;padding:2px 8px;font:700 11.5px var(--sf);white-space:nowrap}.tkc.rd{background:#d9483a26;color:var(--wa)}.tkc.or{background:#c7932226;color:#c79322}.tkc.gr{background:#2a8a5a26;color:#2a8a5a}.tkc.gy{background:color-mix(in srgb,var(--bd) 60%,transparent);color:var(--mu)}
+.tkr{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer}.tkl .tkr:first-child{margin-top:8px}.tkck{width:24px;height:24px;border-radius:50%;border:2px solid var(--pr);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;line-height:1}.tkck.d{background:#2a8a5a;border-color:#2a8a5a}
+.tkb{min-width:0;flex:1}.tkt1{font-weight:700;font-size:14.5px}.tkt1.dn{text-decoration:line-through;opacity:.6}.tkb .tkc{margin:4px 5px 0 0}.tkbt{display:flex;gap:8px;margin-top:10px}.tkbt button{padding:9px 10px;font-size:13.5px}
+.tkv{display:flex;gap:6px;margin:8px 0 6px}.tkv span{padding:6px 12px;border-radius:16px;background:color-mix(in srgb,var(--bd) 60%,transparent);font-size:13px;font-weight:600;cursor:pointer}.tkv span.on{background:var(--pr);color:var(--pt)}
 .pm{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px}.pm small{display:block;font-size:11.5px;color:var(--mu)}.pm b{font-size:14.5px}.pm .pd{text-align:right;background:color-mix(in srgb,var(--bd) 45%,transparent);border-radius:10px;padding:4px 10px}.pm .pd b{color:#e0709a}.pp{padding:11px 14px}.pp .pbar{margin-top:8px}.pill{font-size:12.5px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap}.pill.g{background:#2a8a5a26;color:#2a8a5a}.pill.y{background:#c7932226;color:#a8761a}.pill.r{background:#d9483a26;color:var(--wa)}
 
 /* ===== pulido general ===== */
@@ -303,7 +309,7 @@ const MOV=["Nacimiento","Compra","Venta","Muerte","Robo"];
 let aLim=50,aRep=false,PZ={},selMode=false,SEL=new Set();
 const PAL=["#2fb36f","#3b8ee0","#e0a41f","#e0558c","#f07c33","#8a6fe0","#1fb5a8","#e0604f"],catCol=k=>PAL[(Math.max(0,CATS.indexOf(k)))%PAL.length];let aCat="",lastTab="";
 const animAll=()=>act().filter(a=>(!aCat||a.cat===aCat)&&(a.tag+" "+a.name+" "+a.cat+" "+(a.owner||"")).toLowerCase().includes(q.toLowerCase())).sort(byAge);let S={animals:[],events:[],moves:[]},tab="rebano",q="";
-const norm=()=>{S.animals=S.animals||[];S.notes=S.notes||[];S.fx=S.fx||[];{const key=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," "),cm={};S.animals.forEach(a=>{if(a.owner){const k=key(a.owner);if(!cm[k])cm[k]=a.owner}});S.animals.forEach(a=>{if(a.owner)a.owner=cm[key(a.owner)]})}S.animals=S.animals||[];S.events=S.events||[];S.moves=S.moves||[];S.repro=S.repro||[];S.fin=S.fin||[];S.meta=S.meta||{};S.tools=S.tools||[];S.milk=S.milk||[];S.potlog=S.potlog||[];S.weights=S.weights||[];S.cond=S.cond||[];S.evals=S.evals||[];S.sires=S.sires||[];S.dams=S.dams||[];try{sireMig()}catch(e){}try{gestMig()}catch(e){}try{freshFix()}catch(e){}CATS.length=0;CATS.push(...CAT0,...(S.meta.catList||[]).map(c=>c.name));if(!S.meta.milkGal){const f=cfg().unit==="gal"?(+cfg().gl||4):3.785;S.milk.forEach(m=>{m.l=Math.round(m.l/f*10)/10});S.meta.milkGal=true}linkPairs()};
+const norm=()=>{S.animals=S.animals||[];S.notes=S.notes||[];S.fx=S.fx||[];{const key=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," "),cm={};S.animals.forEach(a=>{if(a.owner){const k=key(a.owner);if(!cm[k])cm[k]=a.owner}});S.animals.forEach(a=>{if(a.owner)a.owner=cm[key(a.owner)]})}S.animals=S.animals||[];S.events=S.events||[];S.moves=S.moves||[];S.repro=S.repro||[];S.fin=S.fin||[];S.meta=S.meta||{};S.tools=S.tools||[];S.milk=S.milk||[];S.potlog=S.potlog||[];S.weights=S.weights||[];S.cond=S.cond||[];S.evals=S.evals||[];S.sires=S.sires||[];S.dams=S.dams||[];S.tasks=S.tasks||[];try{sireMig()}catch(e){}try{gestMig()}catch(e){}try{freshFix()}catch(e){}CATS.length=0;CATS.push(...CAT0,...(S.meta.catList||[]).map(c=>c.name));if(!S.meta.milkGal){const f=cfg().unit==="gal"?(+cfg().gl||4):3.785;S.milk.forEach(m=>{m.l=Math.round(m.l/f*10)/10});S.meta.milkGal=true}linkPairs()};
 const IDB=()=>new Promise((res,rej)=>{const r=indexedDB.open("mitambo",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const FR=()=>{try{const r=JSON.parse(localStorage.getItem("mt_fincas")||"null");if(r&&r.list&&r.list.length)return r}catch(e){}return{list:[{id:"f1",key:"S",name:"",n:0}]}};
 const FA=()=>{let a="";try{a=localStorage.getItem("mt_fa")||""}catch(e){}const r=FR();return r.list.find(x=>x.id===a)||r.list[0]};
@@ -344,6 +350,7 @@ function alerts(){
   {const rec=milkDays(addD(t,-3),t).per,bas=milkDays(addD(t,-17),addD(t,-4)).per;
    act().filter(a=>a.cat==="Vaca en ordeñe").forEach(a=>{const x=rec[a.id],y=bas[a.id];if(!x||!y||x.n<2||y.n<5)return;const ra=x.g/x.n,ba=y.g/y.n;if(ba<=0)return;const p=Math.round((1-ra/ba)*100);
      if(p>=20)L.push({k:"baja",r:99,i:"📉",t:"Baja de leche: "+raw(a),d:t,aid:a.id,lb:"Últimos 3 días: ",m:"-"+p+"% vs. su promedio",nolb:1})})}
+  (S.tasks||[]).filter(x=>!x.done&&x.due&&x.due<=t).forEach(x=>{const r=dd(x.due,t);L.push({k:"tarea",r,i:"✅",t:"Tarea: "+x.title,d:x.due,lb:"Fecha límite: ",m:r<0?"vencida hace "+(-r)+" d":"es hoy"})});
   if(bkDue())L.push({k:"resp",r:6,i:"💾",t:"Falta tu respaldo semanal",d:t,nolb:1,lb:S.meta.lastBackup?"Último respaldo: "+fmt(S.meta.lastBackup):"Todavía no has respaldado",m:"Tocá para respaldar ›",resp:1});
   {const l=LIC||{};if(l.st==="ok"&&l.days!=null&&l.days<=30)L.push({k:"lic",r:l.days,i:"⏳",t:"Tu acceso vence "+(l.days<=0?"hoy":"en "+l.days+" días"),d:l.exp,lb:"Fecha: ",m:"Tocá para verificar tu renovación ›",lic:1})}
   try{const M=new Map();descList().forEach(x=>M.set(x.a.id,{a:x.a,i:x.i}));evList().forEach(x=>{const o=M.get(x.a.id)||{a:x.a};o.e=x;M.set(x.a.id,o)});
@@ -362,7 +369,7 @@ function alHtml(L,nohead){
 const alCard=L=>{if(!L.length)return"";const n=k=>L.filter(x=>x.k===k).length,u=L.filter(alUrg).length;
   return `<div class="card ${u?"warn":""}" data-al><div class="row"><span class="b">🔔 Alertas (${L.length})</span><span>›</span></div><div class="mu" style="${u?"color:inherit;opacity:.9":""}">${[n("parto")?n("parto")+(n("parto")>1?" partos":" parto"):"",n("vac")?n("vac")+(n("vac")>1?" vacunas":" vacuna"):"",n("vacia")?n("vacia")+(n("vacia")>1?" vacías":" vacía"):"",n("celo")?n("celo")+(n("celo")>1?" celos":" celo"):"",n("diag")?n("diag")+(n("diag")>1?" diagnósticos":" diagnóstico"):"",n("seca")?n("seca")+(n("seca")>1?" para secar":" para secar"):"",n("serv")?n("serv")+" para servicio":"",n("lret")?n("lret")+" leche en retiro":"",n("ret")?n("ret")+(n("ret")>1?" en retiro":" en retiro"):"",n("baja")?n("baja")+(n("baja")>1?" con baja de leche":" con baja de leche"):"",n("desc")?n("desc")+" para descarte":"",n("evr")?n("evr")+" por rendimiento":"",n("evo")?n("evo")+" en observación":"",n("lic")?"acceso por vencer":"",n("resp")?"respaldo pendiente":""].filter(Boolean).join(" · ")}${u?" · "+u+(u>1?" urgentes":" urgente"):""}</div></div>`};
 const ALO={};
-function fAlertas(){const L=alerts(),G=[["lret","🥛 Leche en retiro (no enviar al tanque)"],["ret","🛡️ Animales en retiro"],["parto","🐄 Partos próximos"],["celo","💗 Celo esperado"],["diag","🩺 Para diagnóstico de preñez"],["seca","🥛 Para secar"],["serv","📅 Listas para servicio"],["vac","💉 Vacunas y medicamentos"],["vacia","⚠️ Vacías sin preñez"],["baja","📉 Baja de producción de leche"],["desc","🐄 Descarte"],["lic","⏳ Tu acceso"]];
+function fAlertas(){const L=alerts(),G=[["tarea","✅ Tareas vencidas o para hoy"],["lret","🥛 Leche en retiro (no enviar al tanque)"],["ret","🛡️ Animales en retiro"],["parto","🐄 Partos próximos"],["celo","💗 Celo esperado"],["diag","🩺 Para diagnóstico de preñez"],["seca","🥛 Para secar"],["serv","📅 Listas para servicio"],["vac","💉 Vacunas y medicamentos"],["vacia","⚠️ Vacías sin preñez"],["baja","📉 Baja de producción de leche"],["desc","🐄 Descarte"],["lic","⏳ Tu acceso"]];
   sheet(`<h1>🔔 Alertas (${L.length})</h1>${G.map(([k,t])=>{const l=L.filter(x=>x.k===k);return l.length?`<h2 data-aq="${k}" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>${t} (${l.length})</span><span class="mc ${ALO[k]?"op":""}">${ic("chev")}</span></h2><div id="aqb-${k}" style="display:${ALO[k]?"block":"none"}">${alHtml(l,1)}</div>`:""}).join("")||'<p class="mu">No hay alertas por ahora.</p>'}${(()=>{const due=bkDue();if(ALO.resp===undefined)ALO.resp=due;return `<h2 data-aq="resp" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>💾 Respaldo ${due?"· <span style='color:#e0a020'>pendiente</span>":"· al día ✅"}</span><span class="mc ${ALO.resp?"op":""}">${ic("chev")}</span></h2><div id="aqb-resp" style="display:${ALO.resp?"block":"none"}">${bkCard()}</div>`})()}<br><button class="s" id="cx">Cerrar</button>`);bkBind();
   document.querySelectorAll("[data-aq]").forEach(h=>h.onclick=()=>{const k=h.dataset.aq,o=!ALO[k];ALO[k]=o;$("aqb-"+k).style.display=o?"block":"none";h.querySelector(".mc").classList.toggle("op",o)});$("cx").onclick=close}
 function setIcon(){const l=$("ati"),lg=S.meta.iconSrc==="app"?"icon-180.png":((S.meta.prof||{}).logo||"icon-180.png");if(l&&l.getAttribute("href")!==lg)l.setAttribute("href",lg)}
@@ -379,7 +386,9 @@ function render(){
 /* ===== Inicio: leche de hoy, accesos rápidos, primeros pasos ===== */
 function lhCard(){const t=today(),md=milkDays(addD(t,-6),t).byDay,days=[0,1,2,3,4,5,6].map(i=>addD(t,i-6)),v=days.map(d=>{const b=md[d];return b?b.c+b.g:0}),mx=Math.max(1,...v),tb=milkTB(),n=v.filter(x=>x>0).length,avg=n?v.reduce((a,b)=>a+b,0)/n:0,W=300,H=82,bw=28,gap=(W-bw*7)/6,ini=["D","L","M","M","J","V","S"];
   const bars=days.map((d,i)=>{const h=v[i]>0?Math.max(5,v[i]/mx*50):3,x=i*(bw+gap),y=60-h,today_=i===6;return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" style="fill:${v[i]>0?(today_?"var(--ac)":"var(--pr)"):"var(--bd)"};${v[i]>0&&!today_?"opacity:.75":""}"/>${v[i]>0?`<text x="${x+bw/2}" y="${y-3}" text-anchor="middle">${Math.round(dm(v[i]))}</text>`:""}<text x="${x+bw/2}" y="76" text-anchor="middle" style="${today_?"font-weight:700":""}">${ini[new Date(d+"T00:00").getDay()]}</text>`}).join("");
-  return `<div class="card lh"><div class="lt"><span class="ti2">${ic("drop")}</span>Leche de hoy<span class="mu" style="margin-left:auto;font:400 13px var(--sans,inherit)">${fmt(t)}</span></div>
+  const lo=!!S.meta.lhShow;
+  if(!lo)return `<div class="card lh lhc"><div class="lt" data-lht><span class="ti2">${ic("drop")}</span>Leche de hoy<span class="sm">· ${Math.round(dm(tb.t)*10)/10} gal${avg?" · prom. "+fmtMilk(avg):""}</span><span class="mc" style="margin-left:auto">${ic("chev")}</span></div></div>`;
+  return `<div class="card lh"><div class="lt" data-lht><span class="ti2">${ic("drop")}</span>Leche de hoy<span class="mu" style="margin-left:auto;font:400 13px var(--sans,inherit)">${fmt(t)}</span><span class="mc op">${ic("chev")}</span></div>
   <div class="lv">${Math.round(dm(tb.t)*10)/10}<small>gal</small></div>
   <div class="sp"><span>Mañana<b>${fmtMilk(tb.am)}</b></span><span>Tarde<b>${fmtMilk(tb.pm)}</b></span><span>Prom. 7 días<b>${avg?fmtMilk(avg):"-"}</b></span></div>
   <svg class="sk" viewBox="0 0 ${W} ${H}" aria-label="Leche de los últimos 7 días">${bars}</svg>
@@ -437,6 +446,7 @@ function vRebano(){
   ${MNI("mov",["#6aa9e8","#2f6fb5","#1b4478","tag"],"Últimos movimientos",m[0]?m[0].type+" · #"+esc(m[0].tag)+" · "+fmt(m[0].date):"Sin movimientos todavía","",bMov,o==="mov")}
   ${MNI("rep",["#e0709a","#b0376a","#6e1d40","heart"],"Estado reproductivo",R.pre+" preñadas · "+R.ser+" servidas","",bRep,o==="rep")}
   ${MNI("ret",["#e58f5b","#b4531f","#7a3611","shield"],"En período de retiro",ret.length?ret.length+" en retiro":"Ninguno en retiro","",bRet,o==="ret")}
+  ${MNI("",["#52c58a","#2a8a5a","#1b5a3a","check"],"Tareas de la finca",tkPend().length?tkPend().length+" pendiente"+(tkPend().length>1?"s":""):"Sin pendientes","data-tareas")}
   ${MNI("",["#b07a4f","#7a4a26","#4a2a12","bull"],"Toros de referencia",S.sires.length+" registrado"+(S.sires.length===1?"":"s")+" · fuera del inventario","data-sires")}
   <div class="md"></div>
   ${MNI("",["#6aa9e8","#2f6fb5","#1b4478","drop"],"Producción de leche","Hoy "+fmtMilk(milkToday()),"data-milk")}
@@ -444,7 +454,7 @@ function vRebano(){
   ${MNI("",["#3b8f6a","#1f5a43","#123226","file"],"Reportes y respaldo",lb?"Respaldo: "+fmt(lb):"Sin respaldo aún","data-rep",0,0,old)}
   ${MNI("",["#e58f5b","#b4531f","#7a3611","tool"],"Herramientas",S.tools.length+" registradas","data-tools")}
   </div>`:""}`;
-  return `${hdr()}${lhCard()}${qaRow()}${fsCard()}`;
+  return `${hdr()}${lhCard()}${tkCard()}${qaRow()}${fsCard()}`;
 }
 function vAnimales(){
   const all=animAll(),l=all.slice(0,aLim),tot=act(),cnt={};tot.forEach(x=>cnt[x.cat]=(cnt[x.cat]||0)+1);
@@ -1036,7 +1046,7 @@ function pdfInforme(M,CM){const R=analysis(M),K=milkCmp(M,CM),r=R.repro,l=R.lech
   ...pdfSec("Leche semana por semana (vie a jue) - "+mLbl(M)+" contra "+mLbl(K.C)),{chart:K.wch,keep:1},{c:["Semana","Total "+mLbl(M),"Total "+mLbl(K.C),"Diferencia"],x:[40,170,300,430],b:1,sz:9},...K.a.map((w,i)=>{const o=K.b[i],d=(o&&o.tot&&!w.fut)?Math.round((w.tot-o.tot)/o.tot*100):null;return {c:["S"+(i+1)+"  "+dm2(w.s)+" al "+dm2(w.f)+(w.open&&!w.fut?" *":""),w.fut?"-":fmtMilk(w.tot),o?fmtMilk(o.tot):"-",d==null?"-":(d>=0?"+":"")+d+"%"],x:[40,170,300,430],sz:9}}),{c:["* Semana en curso: todavia le faltan dias."],sz:8},
   ...pdfSec("Leche mes contra mes (ultimos 12 meses)"),{chart:K.mch,keep:1},{c:["Mes","Total","Promedio por dia","Contra mes anterior"],x:[40,170,300,430],b:1,sz:9},...K.m12.slice().reverse().map(x=>({c:[mLong(x.m),fmtMilk(x.tot),fmtMilk(x.avg),x.dl==null?"-":(x.dl>=0?"+":"")+x.dl+"%"],x:[40,170,300,430],sz:9})),
   ...pdfSec("Finanzas del mes"),row("Ingresos",money(f.ing)),row("Gastos",money(f.gas)),row(f.net>=0?"Utilidad":"Pérdida",money(f.net)),...f.gcat.map(x=>row("   Gasto: "+x[0],money(x[1]))),{chart:f.ch,keep:1},
-  ...pdfSec("Plan de vacunas y alertas"),...(alerts().filter(x=>!["lic","baja","desc","descp","evr","evo"].includes(x.k)).length?alerts().filter(x=>!["lic","baja","desc","descp","evr","evo"].includes(x.k)).slice(0,25).map(x=>({c:[(x.t||"").replace(/[^\x20-\x7e\xa0-\xff]/g,"")+" ",x.k==="vacia"?"Vacía":fmt(x.d)],x:[40,400],sz:9})):[{c:["Sin alertas pendientes"],sz:9}])];
+  ...pdfSec("Plan de vacunas y alertas"),...(alerts().filter(x=>!["lic","baja","desc","descp","evr","evo","tarea"].includes(x.k)).length?alerts().filter(x=>!["lic","baja","desc","descp","evr","evo","tarea"].includes(x.k)).slice(0,25).map(x=>({c:[(x.t||"").replace(/[^\x20-\x7e\xa0-\xff]/g,"")+" ",x.k==="vacia"?"Vacía":fmt(x.d)],x:[40,400],sz:9})):[{c:["Sin alertas pendientes"],sz:9}])];
   sharePDF("informe-"+M+".pdf",it)}
 
 /* ===== Liquidación laboral (Código del Trabajo de Nicaragua: arts. 45, 76 y 93) ===== */
@@ -1188,7 +1198,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.23";
+const VERS="2026.12.24";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1471,6 +1481,41 @@ function hdr(){const p=P(),A=act(),c={};A.forEach(x=>c[x.cat]=(c[x.cat]||0)+1);
   <div class="tc">${CATS.map((k,i)=>`<div class="tk" style="--k:${cc[i%cc.length]}"><span class="tkn">${k}</span><b>${c[k]||0}</b><i style="--w:${Math.round((c[k]||0)/mx*100)}%"></i></div>`).join("")}<div class="tk tt" style="${CATS.length%2?"":"grid-column:1/-1"}"><span class="tg">${ic("cow")}</span><span class="tkn">Total de animales</span><b>${A.length}</b></div></div></div>`}
 const profHtml=()=>{const p=P();return (p.name||p.logo)?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">${p.logo?`<img src="${p.logo}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:""}<div><div style="font-size:20px;font-weight:700">${esc(p.name)}</div><div style="color:#666;font-size:13px">${esc(pinfo(p,1))}</div></div></div>`:""};
 const profT=()=>{const p=P(),l=[p.name,pinfo(p,1)].filter(Boolean).join("\n");return l?l+"\n":""};
+/* ===== Tareas de la finca ===== */
+const tkPri={A:["Alta",0],M:["Media",1],B:["Baja",2]};
+const tkNext=(d,r)=>r==="w"?addD(d,7):r==="m"?addM(d,1):r==="s"?addM(d,6):"";
+const tkPend=()=>(S.tasks||[]).filter(x=>!x.done).sort((a,b)=>{const u=a.due||"9999-99-99",v=b.due||"9999-99-99";return u>v?1:u<v?-1:(tkPri[a.pri||"M"][1]-tkPri[b.pri||"M"][1])});
+const tkSt=x=>{if(!x.due)return["Sin fecha","gy"];const r=dd(x.due,today());return r<0?["Vencida "+fmt(x.due).slice(0,5),"rd"]:r===0?["Hoy","or"]:r<=7?["En "+r+" d · "+fmt(x.due).slice(0,5),"gr"]:[fmt(x.due),"gr"]};
+const tkRow=x=>{const st=x.done?["Hecha "+fmt(x.doneAt||x.due||today()),"gy"]:tkSt(x);return `<div class="tkr" data-tkid="${x.id}"><span class="tkck ${x.done?"d":""}" data-tkck="${x.id}">${x.done?"✓":""}</span><div class="tkb"><div class="tkt1 ${x.done?"dn":""}">${esc(x.title)}${x.rep?" 🔁":""}</div><span class="tkc ${st[1]}">${st[0]}</span>${x.done?"":`<span class="mu" style="font-size:12px">${tkPri[x.pri||"M"][0]}</span>`}${x.rel?`<div class="mu" style="font-size:12px;margin-top:2px">📍 ${esc(x.rel)}</div>`:""}</div></div>`};
+function tkCard(){const P=tkPend(),t=today(),hoy=P.filter(x=>x.due===t).length,ven=P.filter(x=>x.due&&x.due<t).length,o=!!S.meta.tkOpen;
+  const sum=P.length?`${hoy?`<span class="tkc or">${hoy} hoy</span>`:""}${ven?`<span class="tkc rd">${ven} vencida${ven>1?"s":""}</span>`:""}${!hoy&&!ven?`<span class="tkc gr">${P.length} pendiente${P.length>1?"s":""}</span>`:""}`:'<span class="mu" style="font:400 12.5px var(--sf)">· sin pendientes</span>';
+  return `<div class="card tk"><div class="lt" data-tkt><span class="ti2">${ic("check")}</span>Tareas${sum}<span class="mc ${o?"op":""}" style="margin-left:auto">${ic("chev")}</span></div>${o?`<div class="tkl">${P.slice(0,3).map(tkRow).join("")||'<p class="mu" style="margin:10px 0 0">No hay tareas pendientes.</p>'}<div class="tkbt"><button class="s" data-tknew>＋ Nueva tarea</button><button class="s" data-tkall>Ver todas (${P.length})</button></div></div>`:""}</div>`}
+let TKTAB="p";
+function tkToggle(id){const x=S.tasks.find(t=>t.id===id);if(!x)return;
+  if(!x.done){x.done=true;x.doneAt=today();if(x.rep&&x.due){let n=tkNext(x.due,x.rep),g=0;while(n&&n<=today()&&g++<60)n=tkNext(n,x.rep);if(n)S.tasks.push({id:uid(),title:x.title,due:n,pri:x.pri,rel:x.rel,rep:x.rep,done:false})}}
+  else{x.done=false;delete x.doneAt}
+  save();const inL=$("sh").style.display==="flex"&&$("shc").querySelector("[data-tkl]");if(inL)fTareas();render()}
+function fTareas(tab){if(tab)TKTAB=tab;const P=tkPend(),D=S.tasks.filter(x=>x.done).sort((a,b)=>(b.doneAt||"")>(a.doneAt||"")?1:-1),L=TKTAB==="p"?P:TKTAB==="h"?D:[...P,...D];
+  sheet(`<h1>✅ Tareas de la finca</h1><div class="tkv"><span data-tkv="p" class="${TKTAB==="p"?"on":""}">Pendientes ${P.length}</span><span data-tkv="h" class="${TKTAB==="h"?"on":""}">Hechas ${D.length}</span><span data-tkv="t" class="${TKTAB==="t"?"on":""}">Todas</span></div><div data-tkl>${L.map(tkRow).join("")||'<p class="mu">No hay tareas aquí.</p>'}</div><br><button id="nt">＋ Nueva tarea</button><br><br><button class="s" id="tpdf">📄 Reporte PDF</button><br><br><button class="s" id="cx">Cerrar</button>`);
+  document.querySelectorAll("[data-tkv]").forEach(e=>e.onclick=()=>fTareas(e.dataset.tkv));$("nt").onclick=()=>fTarea();$("cx").onclick=close;$("tpdf").onclick=tkPDF}
+function fTarea(x){const nw=!x;x=x||{};const inL=$("sh").style.display==="flex"&&!!$("shc").querySelector("[data-tkl]");
+  const rel=[...new Set([...act().map(a=>a.pot).filter(Boolean),...act().map(a=>"#"+a.tag+(a.name?" "+a.name:""))])];
+  sheet(`<h1>${nw?"Nueva tarea":"Editar tarea"}</h1><label>Tarea *</label><input id="k_t" value="${esc(x.title)}" placeholder="Ej. Reparar cerca del Potrerón">
+  <label>Fecha límite</label><input type="date" id="k_d" value="${x.due||""}">
+  <label>Prioridad</label><select id="k_p"><option value="A" ${x.pri==="A"?"selected":""}>Alta</option><option value="M" ${!x.pri||x.pri==="M"?"selected":""}>Media</option><option value="B" ${x.pri==="B"?"selected":""}>Baja</option></select>
+  <label>Relacionada con (animal o potrero, opcional)</label><input id="k_r" list="tkrel" value="${esc(x.rel)}"><datalist id="tkrel">${rel.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>
+  <label>Repetir</label><select id="k_e"><option value="">No se repite</option><option value="w" ${x.rep==="w"?"selected":""}>Cada semana</option><option value="m" ${x.rep==="m"?"selected":""}>Cada mes</option><option value="s" ${x.rep==="s"?"selected":""}>Cada 6 meses</option></select>
+  <button id="ok">Guardar</button><br><br>${nw?"":'<button class="d" id="del">Eliminar tarea</button><br><br>'}<button class="s" id="cx">Cancelar</button>`);
+  const back=()=>{if(inL)fTareas();else close()};
+  $("cx").onclick=back;
+  $("ok").onclick=()=>{const ti=$("k_t").value.trim();if(!ti)return alert("Escribí qué hay que hacer");const o={title:ti,due:$("k_d").value,pri:$("k_p").value,rel:$("k_r").value.trim(),rep:$("k_e").value};
+    if($("k_e").value&&!$("k_d").value)return alert("Para que se repita, ponele una fecha límite");
+    if(nw)S.tasks.push({id:uid(),done:false,...o});else Object.assign(x,o);save();render();back()};
+  if(!nw)$("del").onclick=()=>{if(!confirm("¿Eliminar esta tarea?"))return;S.tasks=S.tasks.filter(t=>t!==x);save();render();back()}}
+function tkPDF(){const P=tkPend(),D=S.tasks.filter(x=>x.done).sort((a,b)=>(b.doneAt||"")>(a.doneAt||"")?1:-1),X=[40,235,290,360,430],st=x=>!x.due?"Sin fecha":(r=>r<0?"Vencida":r===0?"Hoy":"Pendiente")(dd(x.due,today()));
+  const it=[...pdfHead("Tareas de la finca"),{c:["Pendientes: "+P.length+" · Hechas: "+D.length],sz:9},...pdfSec("Pendientes ("+P.length+")"),{c:["Tarea","Prioridad","Fecha límite","Estado","Relacionada"],x:X,b:1,sz:9,line:1},...(P.length?P.map(x=>({c:[x.title+(x.rep?" (se repite)":""),tkPri[x.pri||"M"][0],x.due?fmt(x.due):"-",st(x),x.rel||"-"],x:X,sz:9,cc:[null,null,null,st(x)==="Vencida"?"#c0392b":st(x)==="Hoy"?"#c77f0a":null,null]})):[{c:["No hay tareas pendientes."],sz:9}]),
+    ...pdfSec("Hechas ("+D.length+")"),{c:["Tarea","Prioridad","Fecha límite","Hecha el","Relacionada"],x:X,b:1,sz:9,line:1},...(D.length?D.map(x=>({c:[x.title,tkPri[x.pri||"M"][0],x.due?fmt(x.due):"-",x.doneAt?fmt(x.doneAt):"-",x.rel||"-"],x:X,sz:9})):[{c:["Todavía no hay tareas hechas."],sz:9}])];
+  sharePDF("tareas-finca-"+today()+".pdf",it)}
 /* ===== Mis fincas (solo administrador) ===== */
 const isAdm=()=>!!(LIC&&LIC.st==="ok"&&(LIC.m||/jairo\s+mej[ií]a|jesiah/i.test(LIC.name||"")));
 const fTag=()=>{try{if(!isAdm()||FR().list.length<2)return"";const n=String(P().name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return n?"-"+n:""}catch(e){return""}};
@@ -1936,6 +1981,7 @@ function drawer(){const p=P(),A=act(),L=alerts(),inv=invRows("mes"),m=[...S.move
   <h4>Trabajadores</h4>
   ${(()=>{const q=lqSum();return I("data-liq",["#6aa9e8","#2f6fb5","#1b4478","billete"],"Liquidación laboral",q?`${q.n} trabajador${q.n>1?"es":""} · hoy ${money(q.tot,2)}`:"Calculada con la ley de Nicaragua")})()}
   <h4>Cuenta</h4>
+  ${I("data-tareas",["#52c58a","#2a8a5a","#1b5a3a","check"],"Tareas de la finca",tkPend().length?tkPend().length+" pendiente"+(tkPend().length>1?"s":""):"Sin pendientes")}
   ${isAdm()?I("data-fincas",["#a8832f","#7c5a10","#4a3508","establo"],"Mis fincas",esc(P().name||"")):""}${I("data-prof2",["#3b8f6a","#1f5a43","#123226","establo"],"Perfil de la finca")}${I("data-lic",["#a8832f","#7c5a10","#4a3508","shield"],"Mi acceso y versión","Versión "+VERS)}`;
   const nb=$("mbtn");if(nb){const u=L.length;nb.innerHTML="☰"+(u?`<i>${u}</i>`:"")}}
 
@@ -2237,7 +2283,7 @@ document.addEventListener("click",e=>{
   const dm=e.target.closest("[data-dmn]");if(dm){drOpen(false);dmSheet(dm.dataset.dmn);DRB=true;return}
   if(e.target.closest("#dp [data-plano]")){drOpen(false);fPlano();DRB=true;return}
   if(e.target.closest("#dp [data-liq]")){drOpen(false);fLiq();DRB=true;return}
-  if(e.target.closest("#dp [data-t],#dp [data-qa],#dp [data-al],#dp [data-nts],#dp [data-sires],#dp [data-milk],#dp [data-an],#dp [data-rep],#dp [data-tools],#dp [data-prof2],#dp [data-fincas],#dp [data-lic]")){drOpen(false);DRB=true;setTimeout(()=>{if($("sh").style.display!=="flex")DRB=false},400)}
+  if(e.target.closest("#dp [data-t],#dp [data-qa],#dp [data-al],#dp [data-nts],#dp [data-sires],#dp [data-milk],#dp [data-an],#dp [data-rep],#dp [data-tools],#dp [data-prof2],#dp [data-tareas],#dp [data-fincas],#dp [data-lic]")){drOpen(false);DRB=true;setTimeout(()=>{if($("sh").style.display!=="flex")DRB=false},400)}
 },true);
 document.addEventListener("click",e=>{
   {const L=e.target.closest("a");if(L&&!L.dataset.t)return}
@@ -2271,6 +2317,12 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-pl]")){pdfList();return}
   if(e.target.closest("[data-er]")){fER("mes");return}
   {const cp=e.target.closest("[data-cp]");if(cp){pdfCaja(cp.dataset.cp);return}}
+  if(e.target.closest("[data-tareas]")){fTareas("p");return}
+  if(e.target.closest("[data-tknew]")){fTarea();return}
+  if(e.target.closest("[data-tkall]")){fTareas("p");return}
+  if(e.target.closest("[data-tkt]")){S.meta.tkOpen=!S.meta.tkOpen;save();render();return}
+  if(e.target.closest("[data-lht]")){S.meta.lhShow=!S.meta.lhShow;save();render();return}
+  {const ck=e.target.closest("[data-tkck]");if(ck){tkToggle(ck.dataset.tkck);return}const tr=e.target.closest("[data-tkid]");if(tr){fTarea(S.tasks.find(x=>x.id===tr.dataset.tkid));return}}
   if(e.target.closest("[data-fincas]")){fFincas();return}
   if(e.target.closest("[data-prof2]")){fProf();return}
   const pe=e.target.closest("[data-pe]");if(pe){const p=S.meta.people.find(x=>x.id===pe.dataset.pe);fPerson(p.kind,p);return}
