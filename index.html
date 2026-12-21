@@ -1198,7 +1198,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.25";
+const VERS="2026.12.26";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1483,7 +1483,8 @@ const profHtml=()=>{const p=P();return (p.name||p.logo)?`<div style="display:fle
 const profT=()=>{const p=P(),l=[p.name,pinfo(p,1)].filter(Boolean).join("\n");return l?l+"\n":""};
 /* ===== Tareas de la finca ===== */
 const tkPri={A:["Alta",0],M:["Media",1],B:["Baja",2]};
-const tkNext=(d,r)=>r==="w"?addD(d,7):r==="m"?addM(d,1):r==="s"?addM(d,6):"";
+const tkNext=(d,r)=>{if(r==="w")return addD(d,7);if(r==="m")return addM(d,1);if(r==="s")return addM(d,6);const m=/^c:(\d+):([dwmy])$/.exec(r||"");if(!m)return "";const n=+m[1];return m[2]==="d"?addD(d,n):m[2]==="w"?addD(d,7*n):m[2]==="m"?addM(d,n):addM(d,12*n)};
+const tkRepOpts=[["","No se repite"],["c:1:d","Cada día"],["w","Cada semana"],["c:15:d","Cada 15 días"],["m","Cada mes"],["c:2:m","Cada 2 meses"],["c:3:m","Cada 3 meses"],["s","Cada 6 meses"],["c:1:y","Cada año"]];
 const tkPend=()=>(S.tasks||[]).filter(x=>!x.done).sort((a,b)=>{const u=a.due||"9999-99-99",v=b.due||"9999-99-99";return u>v?1:u<v?-1:(tkPri[a.pri||"M"][1]-tkPri[b.pri||"M"][1])});
 const tkSt=x=>{if(!x.due)return["Sin fecha","gy"];const r=dd(x.due,today());return r<0?["Vencida "+fmt(x.due).slice(0,5),"rd"]:r===0?["Hoy","or"]:r<=7?["En "+r+" d · "+fmt(x.due).slice(0,5),"gr"]:[fmt(x.due),"gr"]};
 const tkRow=x=>{const st=x.done?["Hecha "+fmt(x.doneAt||x.due||today()),"gy"]:tkSt(x);return `<div class="tkr" data-tkid="${x.id}"><span class="tkck ${x.done?"d":""}" data-tkck="${x.id}">${x.done?"✓":""}</span><div class="tkb"><div class="tkt1 ${x.done?"dn":""}">${esc(x.title)}${x.rep?" 🔁":""}</div><span class="tkc ${st[1]}">${st[0]}</span>${x.done?"":`<span class="mu" style="font-size:12px">${tkPri[x.pri||"M"][0]}</span>`}${x.rel?`<div class="mu" style="font-size:12px;margin-top:2px">📍 ${esc(x.rel)}</div>`:""}</div></div>`};
@@ -1506,12 +1507,15 @@ function fTarea(x){const nw=!x;x=x||{};const inL=$("sh").style.display==="flex"&
   <label>Fecha límite</label><input type="date" id="k_d" value="${x.due||""}">
   <label>Prioridad</label><select id="k_p"><option value="A" ${x.pri==="A"?"selected":""}>Alta</option><option value="M" ${!x.pri||x.pri==="M"?"selected":""}>Media</option><option value="B" ${x.pri==="B"?"selected":""}>Baja</option></select>
   <label>Relacionada con (animal o potrero, opcional)</label><input id="k_r" list="tkrel" value="${esc(x.rel)}"><datalist id="tkrel">${rel.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>
-  <label>Repetir</label><select id="k_e"><option value="">No se repite</option><option value="w" ${x.rep==="w"?"selected":""}>Cada semana</option><option value="m" ${x.rep==="m"?"selected":""}>Cada mes</option><option value="s" ${x.rep==="s"?"selected":""}>Cada 6 meses</option></select>
+  <label>Repetir</label><select id="k_e">${(()=>{const cu=/^c:(\d+):([dwmy])$/.exec(x.rep||""),known=tkRepOpts.some(o=>o[0]===(x.rep||""));return tkRepOpts.map(o=>`<option value="${o[0]}" ${o[0]===(x.rep||"")?"selected":""}>${o[1]}</option>`).join("")+`<option value="custom" ${cu&&!known?"selected":""}>Personalizada…</option>`})()}</select>
+  <div id="k_cw" style="display:none;gap:8px;margin-top:8px;align-items:center"><span>Cada</span><input id="k_n" type="number" min="1" max="999" inputmode="numeric" style="width:90px" value="${(/^c:(\d+):/.exec(x.rep||"")||[0,2])[1]}"><select id="k_u" style="flex:1"><option value="d">días</option><option value="w">semanas</option><option value="m">meses</option><option value="y">años</option></select></div>
   <button id="ok">Guardar</button><br><br>${nw?"":'<button class="d" id="del">Eliminar tarea</button><br><br>'}<button class="s" id="cx">Cancelar</button>`);
   const back=()=>{if(inL)fTareas();else close()};
   $("cx").onclick=back;
-  $("ok").onclick=()=>{const ti=$("k_t").value.trim();if(!ti)return alert("Escribí qué hay que hacer");const o={title:ti,due:$("k_d").value,pri:$("k_p").value,rel:$("k_r").value.trim(),rep:$("k_e").value};
-    if($("k_e").value&&!$("k_d").value)return alert("Para que se repita, ponele una fecha límite");
+  {const cu=/^c:(\d+):([dwmy])$/.exec(x.rep||"");if(cu)$("k_u").value=cu[2];const sw=()=>$("k_cw").style.display=$("k_e").value==="custom"?"flex":"none";$("k_e").onchange=sw;sw()}
+  const repV=()=>{const v=$("k_e").value;if(v!=="custom")return v;const n=Math.max(1,Math.min(999,parseInt($("k_n").value)||0));return "c:"+n+":"+$("k_u").value};
+  $("ok").onclick=()=>{const ti=$("k_t").value.trim();if(!ti)return alert("Escribí qué hay que hacer");const o={title:ti,due:$("k_d").value,pri:$("k_p").value,rel:$("k_r").value.trim(),rep:repV()};
+    if(repV()&&!$("k_d").value)return alert("Para que se repita, ponele una fecha límite");
     if(nw)S.tasks.push({id:uid(),done:false,...o});else Object.assign(x,o);save();render();back()};
   if(!nw)$("del").onclick=()=>{if(!confirm("¿Eliminar esta tarea?"))return;S.tasks=S.tasks.filter(t=>t!==x);save();render();back()}}
 function tkPDF(){const P=tkPend(),D=S.tasks.filter(x=>x.done).sort((a,b)=>(b.doneAt||"")>(a.doneAt||"")?1:-1),X=[40,235,290,360,430],st=x=>!x.due?"Sin fecha":(r=>r<0?"Vencida":r===0?"Hoy":"Pendiente")(dd(x.due,today()));
