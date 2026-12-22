@@ -778,6 +778,7 @@ const bkIcon=()=>{const b=document.getElementById("bkb");if(b)b.classList.toggle
 function fResp(){sheet(`<h1>💾 Respaldo</h1>${bkCard()}<br><button class="s" id="cx">Cerrar</button>`);bkBind();$("cx").onclick=close}
 function bkBind(){if($("rs_now"))$("rs_now").onclick=bkShare;if($("rs_res"))$("rs_res").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".json,.pdf,application/json,application/pdf";i.onchange=()=>{const f=i.files[0];if(f)f.text().then(restoreBk)};i.click()}}
 const kvGet=async k=>{const d=await IDB();return new Promise((res,rej)=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+const kvDel=async k=>{const d=await IDB();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 const kvSet=async(k,v)=>{const d=await IDB();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 function restoreBk(txt){let d,j;try{const k=txt.indexOf("MITAMBOBK:");if(k>=0){const e2=txt.indexOf(":MITAMBOEND",k);txt=decodeURIComponent(escape(atob(txt.slice(k+10,e2))))}j=JSON.parse(txt);d=j.data||j;if(!Array.isArray(d.animals))throw 0}catch(e){alert("El archivo no parece un respaldo válido de Mi Tambo");return}
   const ml=(d.milk||[]).reduce((m,x)=>{const e=x.to||x.date;return e>m?e:m},""),nv=(d.events||[]).length+(d.repro||[]).length,row=(a,b)=>`<div class="row"><span>${a}</span><span class="b">${b}</span></div>`;
@@ -1198,7 +1199,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.26";
+const VERS="2026.12.27";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1528,9 +1529,14 @@ const fTag=()=>{try{if(!isAdm()||FR().list.length<2)return"";const n=String(P().
 async function goFinca(id){clearTimeout(svT);try{await idbSet(JSON.stringify(S))}catch(e){}frSync();try{localStorage.setItem("mt_fa",id)}catch(e){}location.reload()}
 function fFincas(){frSync();const r=FR(),a=FA();
   sheet(`<h1>🏡 Mis fincas</h1><p class="mu">Cada finca tiene sus propios animales, leche, finanzas, trabajadores y reportes. Solo vos, como administrador, ves esta opción.</p>
-  ${r.list.map(f=>`<div class="card" data-fid="${f.id}" style="${f.id===a.id?"border:2px solid var(--ok,#3fb6a8)":""}"><div class="row"><span class="b">${esc(f.name||"Finca sin nombre")}</span>${f.id===a.id?'<span class="tag">Activa ✓</span>':""}</div><div class="mu">${f.n||0} animales${f.id===a.id?"":" · tocá para entrar"}</div></div>`).join("")}
+  ${r.list.map(f=>`<div class="card" data-fid="${f.id}" style="${f.id===a.id?"border:2px solid var(--ok,#3fb6a8)":""}"><div class="row"><span class="b">${esc(f.name||"Finca sin nombre")}</span>${f.id===a.id?'<span class="tag">Activa ✓</span>':""}</div><div class="mu">${f.n||0} animales${f.id===a.id?"":" · tocá para entrar"}</div>${f.id===a.id?"":`<button class="d" data-fdel="${f.id}" style="margin-top:8px;padding:8px 12px;font-size:13px">🗑 Eliminar esta finca</button>`}</div>`).join("")}
   <br><button id="nf">➕ Agregar otra finca</button><br><br><button class="s" id="cx">Cerrar</button>`);
   document.querySelectorAll("[data-fid]").forEach(el=>el.onclick=()=>{if(el.dataset.fid===a.id)return;goFinca(el.dataset.fid)});
+  document.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const f=r.list.find(x=>x.id===b.dataset.fdel);if(!f||f.id===a.id)return;
+    if(!confirm("¿Eliminar la finca «"+(f.name||"sin nombre")+"» ("+(f.n||0)+" animales)? Se borran todos sus datos de este teléfono y no se puede deshacer. Tu finca activa no se toca."))return;
+    if(!confirm("Confirmá otra vez: eliminar «"+(f.name||"sin nombre")+"» definitivamente."))return;
+    try{for(const k of [f.key,f.key+"_prev",f.key+"_gb_prev"])await kvDel(k).catch(()=>{});try{localStorage.removeItem(f.key==="S"?"tambo":"tambo_"+f.id)}catch(e){}
+      const r2=FR();r2.list=r2.list.filter(x=>x.id!==f.id);localStorage.setItem("mt_fincas",JSON.stringify(r2));fFincas()}catch(er){alert("No pude eliminarla: "+er)}});
   $("nf").onclick=fFincaNew;$("cx").onclick=close}
 function fFincaNew(){let lg="";
   sheet(`<h1>Nueva finca</h1><p class="mu">Empieza vacía, con sus propios datos. Tu finca actual no se toca.</p>
@@ -2362,7 +2368,8 @@ $("gear").onclick=fSet;$("fab").onclick=()=>tab==="rebano"?fMov():tab==="animale
  if(window.visualViewport){visualViewport.addEventListener("resize",fix);visualViewport.addEventListener("scroll",fix)}
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")kick()});fix()})();
 (async()=>{try{const v=await idbGet();if(v)S=JSON.parse(v);else{const r=localStorage.getItem(FALL());if(r){S=JSON.parse(r);save()}}}catch(e){}
-  norm();if(await licInit()){render();renBg()}else{const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}
+  norm();{const id=FA().id;S.meta.fid=S.meta.fid||id;if(S.meta.fid!==id){const nm=FA().name||"";S={meta:{prof:{name:nm},fid:id}};norm();save();setTimeout(()=>alert("Se detectó que esta finca tenía datos de otra finca mezclados. Quedó vacía; los datos originales siguen intactos en su finca."),600)}}
+  if(await licInit()){render();renBg()}else{const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
