@@ -1079,7 +1079,8 @@ const dIM=(y,m)=>new Date(y,m,0).getDate();
 function ydiff(a,b){const A=a.split("-").map(Number),B=b.split("-").map(Number);let y=B[0]-A[0],m=B[1]-A[1],d=B[2]-A[2];if(d<0){m--;const pm=B[1]-1<1?12:B[1]-1,py=B[1]-1<1?B[0]-1:B[0];d+=dIM(py,pm)}if(m<0){y--;m+=12}return {y,m,d,tm:y*12+m+d/30}}
 const ydTxt=x=>[x.y?x.y+(x.y===1?" año":" años"):"",x.m?x.m+(x.m===1?" mes":" meses"):"",x.d?x.d+(x.d===1?" día":" días"):""].filter(Boolean).join(", ")||"0 días";
 const lqSal=p=>{const v=+p.salary||0,f=LQ_F[p.salFreq||"m"]||LQ_F.m;return v*f[1]};
-function liq(p,t){t=t||today();if(!p.start||!(+p.salary>0)||p.start>t)return null;
+const lqT=p=>p.end||today();
+function liq(p,t){t=t||lqT(p);if(!p.start||!(+p.salary>0)||p.start>t)return null;
   const sal=lqSal(p),dia=sal/30,a=ydiff(p.start,t),yrs=a.tm/12;
   const iM=Math.min(yrs,3),iD=Math.max(yrs-3,0)*20;let ind=sal*iM+dia*iD;const cap=ind>5*sal;ind=Math.min(Math.max(ind,sal),5*sal);
   const dev=a.tm*2.5,tom=+p.vacDays||0,vp=Math.max(0,dev-tom),vac=vp*dia;
@@ -1096,22 +1097,23 @@ function fLiq(){const W=lqWk();
 function fLiqE(p){const y=+today().slice(0,4),sug=(today()>=y+"-11-30"?y:y-1)+"-11-30";
   sheet(`<h1>✏️ Datos laborales</h1><p class="mu">${esc(p.name)}</p>
   <label>Fecha de ingreso</label><input type="date" id="lq_s" value="${p.start||""}">
+  <label>Último día de trabajo (si ya terminó o va a terminar)</label><input type="date" id="lq_e" value="${p.end||""}"><p class="mu" style="margin:-4px 0 10px">Si lo ponés, la liquidación se calcula hasta esa fecha. Dejalo vacío si sigue trabajando (se calcula con la fecha de hoy).</p>
   <label>Salario que le pagás</label><input id="lq_v" inputmode="decimal" value="${p.salary||""}" placeholder="Ej. 6500">
   <label>Cada cuánto se lo pagás</label><select id="lq_f">${Object.entries(LQ_F).map(([k,v])=>`<option value="${k}" ${(p.salFreq||"m")===k?"selected":""}>${v[0]}</option>`).join("")}</select>
   <label>Aguinaldo pagado hasta el día</label><input type="date" id="lq_a" value="${p.agDone||""}"><p class="mu" style="margin:-4px 0 10px">El ciclo del aguinaldo va del 1 de diciembre al 30 de noviembre. Si ya pagaste todos los años anteriores, poné <a href="#" id="lq_sg">${fmt(sug)}</a>. Si no pusiste fecha, se cuenta desde el ingreso.</p>
   <label>Días de vacaciones ya disfrutados o pagados</label><input id="lq_d" inputmode="decimal" value="${p.vacDays||0}"><p class="mu" style="margin:-4px 0 10px">Se acumulan 2.5 días por cada mes trabajado (30 por año).</p>
   <button id="ok">Guardar</button><br><br><button class="s" id="cx">Cancelar</button>`);
   $("lq_sg").onclick=e=>{e.preventDefault();$("lq_a").value=sug};
-  $("ok").onclick=()=>{const st=$("lq_s").value,v=parseFloat(String($("lq_v").value).replace(",","."));if(!st)return alert("Falta la fecha de ingreso");if(!(v>0))return alert("Falta el salario");
-    p.start=st;p.salary=v;p.salFreq=$("lq_f").value;p.agDone=$("lq_a").value||"";p.vacDays=Math.max(0,parseFloat(String($("lq_d").value).replace(",","."))||0);save();fLiqD(p)};
+  $("ok").onclick=()=>{const st=$("lq_s").value,v=parseFloat(String($("lq_v").value).replace(",","."));if(!st)return alert("Falta la fecha de ingreso");if(!(v>0))return alert("Falta el salario");const en=$("lq_e").value||"";if(en&&en<st)return alert("El último día de trabajo no puede ser antes de la fecha de ingreso");
+    p.start=st;p.end=en;p.salary=v;p.salFreq=$("lq_f").value;p.agDone=$("lq_a").value||"";p.vacDays=Math.max(0,parseFloat(String($("lq_d").value).replace(",","."))||0);save();fLiqD(p)};
   $("cx").onclick=()=>liq(p)?fLiqD(p):fLiq()}
 function fLiqD(p,mot){mot=mot||"si";const r=liq(p);if(!r)return fLiqE(p);const ind=mot==="si"?r.ind:0,tot=ind+r.vac+r.ag,R=(t,sub,v,cl)=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--bd);align-items:flex-start"><div><div class="b" style="font-size:15px">${t}</div><div class="mu" style="font-size:12.5px">${sub}</div></div><b style="${cl||""}">${money(v,2)}</b></div>`;
-  sheet(`<h1>🧾 ${esc(p.name)}</h1><p class="mu">Cálculo al ${fmt(today())} · Ingreso: ${fmt(p.start)}<br>Antigüedad: <b>${ydTxt(r.a)}</b><br>Salario mensual: ${money(r.sal,2)} · Valor de un día: ${money(r.dia,2)}</p>
+  sheet(`<h1>🧾 ${esc(p.name)}</h1><p class="mu">Cálculo al ${fmt(lqT(p))}${p.end?" (último día de trabajo)":""} · Ingreso: ${fmt(p.start)}<br>Antigüedad: <b>${ydTxt(r.a)}</b><br>Salario mensual: ${money(r.sal,2)} · Valor de un día: ${money(r.dia,2)}</p>
   <label>Si termina la relación por</label><select id="lq_m"><option value="si" ${mot==="si"?"selected":""}>Renuncia o despido sin causa justa</option><option value="no" ${mot==="no"?"selected":""}>Despido con causa justa o contrato vencido</option></select>
   ${R("Indemnización por antigüedad (art. 45)",mot==="si"?`${r.iM.toFixed(2)} meses de salario${r.iD>0?" + "+r.iD.toFixed(1)+" días":""}${r.cap?" · tope de 5 meses":""}`:"No corresponde en este caso",ind)}
   ${R("Vacaciones pendientes (art. 76)",`${r.vp.toFixed(1)} días (ganó ${r.dev.toFixed(1)}${r.tom?", ya tomó o cobró "+r.tom:""})`,r.vac)}
-  ${R("Aguinaldo pendiente (art. 93)",`${r.gm.toFixed(2)} meses desde ${fmt(r.from)}${r.agDue?" · se paga a más tardar el "+fmt(r.agDue):""}`,r.ag)}
-  <div class="row" style="padding:12px 0"><b style="font-size:17px">Total a pagar hoy</b><b style="font-size:20px;color:var(--ac)">${money(tot,2)}</b></div>
+  ${R("Aguinaldo pendiente (art. 93)",`${r.gm.toFixed(2)} meses desde ${fmt(r.from)}${r.agDue&&!p.end?" · se paga a más tardar el "+fmt(r.agDue):""}`,r.ag)}
+  <div class="row" style="padding:12px 0"><b style="font-size:17px">${p.end?"Total a pagar":"Total a pagar hoy"}</b><b style="font-size:20px;color:var(--ac)">${money(tot,2)}</b></div>
   <p class="mu" style="font-size:12px">Es un cálculo de referencia. La indemnización no puede ser menor de 1 mes ni mayor de 5. Las vacaciones se pagan con el salario ordinario promedio de los últimos 6 meses. Confirmá el caso con el MITRAB o un abogado laboral antes de pagar.</p>
   <button id="lq_ag">💵 Registrar que pagué el aguinaldo</button><br><br><button class="s" id="lq_va">🏖️ Registrar vacaciones disfrutadas o pagadas</button><br><br><button class="s" id="lq_fq">📝 Finiquito para firmar (PDF)</button><br><br><button class="s" id="lq_pdf">📄 Hoja de liquidación en PDF</button><br><br><button class="s" id="lq_ed">✏️ Cambiar datos laborales</button><br><br><button class="s" id="lq_bk">Volver a la lista</button>`);
   $("lq_m").onchange=()=>fLiqD(p,$("lq_m").value);
@@ -1119,7 +1121,7 @@ function fLiqD(p,mot){mot=mot||"si";const r=liq(p);if(!r)return fLiqE(p);const i
   $("lq_va").onclick=()=>{const v=parseFloat(String(prompt("¿Cuántos días de vacaciones disfrutó o le pagaste?")||"").replace(",","."));if(v>0){p.vacDays=(+p.vacDays||0)+v;save();fLiqD(p,mot)}};
   $("lq_fq").onclick=()=>fFiniq(p,mot);$("lq_pdf").onclick=()=>pdfLiq(p,mot);$("lq_ed").onclick=()=>fLiqE(p);$("lq_bk").onclick=fLiq}
 function pdfLiq(p,mot){const r=liq(p);if(!r)return;const ind=mot==="si"?r.ind:0,tot=ind+r.vac+r.ag,X=[40,330],row=(a,b,o)=>Object.assign({c:[a,b],x:X,sz:10},o||{}),M=v=>money(v,2);
-  const it=[...pdfHead("Liquidación laboral - "+(p.name||"")),...pdfSec("Datos del trabajador"),row("Trabajador",p.name||""),...(p.cedula?[row("Cédula",p.cedula)]:[]),row("Fecha de ingreso",fmt(p.start)),row("Fecha de cálculo",fmt(today())),row("Antigüedad",ydTxt(r.a)),row("Salario mensual",M(r.sal)),row("Valor de un día",M(r.dia)),
+  const it=[...pdfHead("Liquidación laboral - "+(p.name||"")),...pdfSec("Datos del trabajador"),row("Trabajador",p.name||""),...(p.cedula?[row("Cédula",p.cedula)]:[]),row("Fecha de ingreso",fmt(p.start)),row(p.end?"Último día de trabajo":"Fecha de cálculo",fmt(lqT(p))),row("Antigüedad",ydTxt(r.a)),row("Salario mensual",M(r.sal)),row("Valor de un día",M(r.dia)),
   ...pdfSec("Cálculo"),row("Indemnización por antigüedad (art. 45)"+(mot==="si"?"":": no corresponde"),M(ind)),...(mot==="si"?[{c:["   "+r.iM.toFixed(2)+" meses de salario"+(r.iD>0?" + "+r.iD.toFixed(1)+" días":"")+(r.cap?" (tope de 5 meses)":"")],sz:9}]:[]),
   row("Vacaciones pendientes (art. 76)",M(r.vac)),{c:["   "+r.vp.toFixed(1)+" días pendientes de "+r.dev.toFixed(1)+" ganados"+(r.tom?" (ya tomó o cobró "+r.tom+")":"")],sz:9},
   row("Aguinaldo pendiente (art. 93)",M(r.ag)),{c:["   "+r.gm.toFixed(2)+" meses desde "+fmt(r.from)],sz:9},
@@ -1135,7 +1137,7 @@ const wrapT=(t,n,sz)=>{const w=String(t).split(/\s+/),L=[];let l="";w.forEach(x=
 const FQ_C={ren:["renuncia del trabajador",1],mut:["mutuo acuerdo de las partes",1],dsj:["despido sin causa justa",1],dcj:["despido con causa justa",0]};
 function fFiniq(p,mot){const q=p.fq||{};
   sheet(`<h1>📝 Finiquito</h1><p class="mu">${esc(p.name)}. Completá los datos que van en el documento para firmar.</p>
-  <label>Fecha en que termina de trabajar</label><input type="date" id="fq_d" value="${q.exit||today()}">
+  <label>Fecha en que termina de trabajar</label><input type="date" id="fq_d" value="${q.exit||p.end||today()}">
   <label>Cómo termina la relación laboral</label><select id="fq_c">${Object.entries(FQ_C).map(([k,v])=>`<option value="${k}" ${(q.causa||(mot==="no"?"dcj":"ren"))===k?"selected":""}>${v[0][0].toUpperCase()+v[0].slice(1)}</option>`).join("")}</select>
   <label>Cómo le pagás</label><select id="fq_p"><option value="ef" ${q.pago!=="tr"?"selected":""}>En efectivo</option><option value="tr" ${q.pago==="tr"?"selected":""}>Por transferencia</option></select>
   <label>Referencia de la transferencia (si hubo)</label><input id="fq_r" value="${esc(q.ref||"")}">
@@ -1222,7 +1224,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.31";
+const VERS="2026.12.32";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
