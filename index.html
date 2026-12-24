@@ -943,10 +943,11 @@ function hvRows(a){if(isM(a.cat)){const m0=byRef(a.mom);return [["N.º de arete"
 const hv=a=>`<h2>Hoja de vida</h2><table class="rt">${hvRows(a).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>`;
 const PCSS="body{font-family:-apple-system,Arial,sans-serif;margin:18px;color:#111}h1{font-size:20px}h2{font-size:13px;text-transform:uppercase;color:#2f7d4f;border-bottom:2px solid #2f7d4f;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 6px;border-bottom:1px solid #ddd;text-align:left}.rt td:last-child{text-align:right;font-weight:600}";
 function mkPDF(items,embed){const W=595,H=842,M=40,pages=[],imgs=[];let cur=[],y=H-M;
-  let TH=null;const raw=s=>String(s==null?"":s).replace(/[—–−]/g,"-").replace(/›/g,">").replace(/€/g,"EUR").replace(/₲/g,"Gs").replace(/[^\x20-\x7e\xa0-\xff]/g,"?");
-  const E=s=>s.replace(/[\\()]/g,"\\$&"),np=man=>{pages.push(cur.join("\n"));cur=[];y=H-M;if(!man){const nm=raw((typeof P==="function"?P().name:"")||"");if(nm){cur.push(`BT /F2 10 Tf ${M} ${y-9} Td (${E(nm)}) Tj ET 0.5 w ${M} ${y-14} m ${W-M} ${y-14} l S`);y-=26}}};
+  let TH=null,HDR=[],RD=0;const raw=s=>String(s==null?"":s).replace(/[—–−]/g,"-").replace(/›/g,">").replace(/€/g,"EUR").replace(/₲/g,"Gs").replace(/[^\x20-\x7e\xa0-\xff]/g,"?");
+  const E=s=>s.replace(/[\\()]/g,"\\$&"),np=man=>{pages.push(cur.join("\n"));cur=[];y=H-M;if(!man&&HDR.length&&!RD){RD=1;HDR.forEach(draw);RD=0}else if(!man){const nm=raw((typeof P==="function"?P().name:"")||"");if(nm){cur.push(`BT /F2 10 Tf ${M} ${y-9} Td (${E(nm)}) Tj ET 0.5 w ${M} ${y-14} m ${W-M} ${y-14} l S`);y-=26}}};
   const jpg=d=>{const b=atob(d.split(",")[1]),c=i=>b.charCodeAt(i);let i=2,w=1,h=1;while(i<b.length){if(c(i)!==255){i++;continue}const m=c(i+1);if(m>=192&&m<=207&&m!==196&&m!==200&&m!==204){h=c(i+5)*256+c(i+6);w=c(i+7)*256+c(i+8);break}i+=2+c(i+2)*256+c(i+3)}return{b,w,h}};
   const draw=it=>{
+    if(it.ph&&!RD){if(it.phs)HDR=[];HDR.push(it)}
     if(it.brk){if(cur.length)np(1);return}
     if(it.need){if(y-it.need<M&&cur.length)np();return}
     if(it.chart){const c=it.chart,hx=h=>{const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(" ")};if(y-c.h-8<M)np();const top=y-4;
@@ -961,7 +962,7 @@ function mkPDF(items,embed){const W=595,H=842,M=40,pages=[],imgs=[];let cur=[],y
     if(it.hl){try{if(/^data:image\/jpe?g/.test(it.hl)){const j=jpg(it.hl),k0=Math.min(60/j.w,60/j.h),pw=j.w*k0,ph=j.h*k0,k=imgs.push(j)-1;cur.push(`q ${pw.toFixed(1)} 0 0 ${ph.toFixed(1)} ${(W-M-pw).toFixed(1)} ${(y-3-ph).toFixed(1)} cm /Im${k} Do Q`)}}catch(e){}return}
     if(it.img||it.img2){try{const A=[],add=(d,w,h,r)=>{if(!d||!/^data:image\/jpe?g/.test(d))return;const j=jpg(d),k0=Math.min(w/j.w,h/j.h);A.push({pw:j.w*k0,ph:j.h*k0,r,k:imgs.push(j)-1})};add(it.img,it.w||150,170,0);add(it.img2,it.w2||110,110,1);if(!A.length)return;const H2=Math.max(...A.map(a=>a.ph));if(y-H2-8<M)np();const top=y-6;A.forEach(a=>cur.push(`q ${a.pw.toFixed(1)} 0 0 ${a.ph.toFixed(1)} ${(a.r?W-M-a.pw:M).toFixed(1)} ${(top-a.ph).toFixed(1)} cm /Im${a.k} Do Q`));y=top-H2-8}catch(e){}return}
     const sz=it.sz||10,lh=sz+5,xs=it.x||[M];if(y-lh<M||(it.keep&&y-175<M)){np();if(TH&&TH!==it)draw(TH)}
-    if(it.b&&it.line&&it.c&&it.c.length>=3)TH=it;else if(it.c&&it.c.length===1)TH=null;y-=lh;
+    if(it.b&&it.line&&it.c&&it.c.length>=3)TH=it;else if(it.c&&it.c.length===1&&!RD)TH=null;y-=lh;
     (it.c||[]).forEach((t,i)=>{const nx=xs[i+1]||W-M,mx=Math.max(3,Math.floor((nx-xs[i]-4)/(sz*.52)));let q=raw(t);if(!it.jw&&q.length>mx)q=q.slice(0,mx-1)+".";let tws="",twr="";if(it.jw){const sp=(q.match(/ /g)||[]).length,ex=sp?(it.jw-pw1(q)*sz)/sp:0;if(sp&&ex>0&&ex<sz*1.1){tws=ex.toFixed(3)+" Tw ";twr="0 Tw "}}const cc=it.cc&&it.cc[i];if(cc){const n=parseInt(cc.slice(1),16);cur.push(`${(n>>16&255)/255} ${(n>>8&255)/255} ${(n&255)/255} rg`)}cur.push(`BT ${tws}/F${it.b||(cc&&it.bc)?2:1} ${sz} Tf ${xs[i]} ${y} Td (${E(q)}) Tj ${twr}ET`);if(cc)cur.push("0 g")});
     if(it.line)cur.push(`0.5 w ${M} ${y-3} m ${W-M} ${y-3} l S`)};
   items.forEach(draw);
@@ -986,7 +987,7 @@ function sharePDF(name,items,embed,ok){items=ULi(items);const prev=$("sh").style
   document.querySelectorAll(".pv1").forEach(b=>b.onclick=()=>shareFile(f,ok));
   document.querySelectorAll(".pv2").forEach(b=>b.onclick=()=>{const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()});
   $("cx").onclick=()=>{if(prev&&prev.length){$("shc").replaceChildren(...prev);try{$("sh").scrollTop=0}catch(e){}}else close()}}
-const pdfHead=(t,nl)=>{const p=P(),r=[];if(p.logo&&!nl)r.push({hl:p.logo});if(p.name)r.push({c:[p.name],b:1,sz:15});const i=pinfo(p,1);if(i)r.push({c:[i],sz:9});r.push({c:[t],b:1,sz:13},{c:["Fecha: "+fmt(today())],sz:9,line:1});return r};
+const pdfHead=(t,nl)=>{const p=P(),r=[];if(p.logo&&!nl)r.push({hl:p.logo});if(p.name)r.push({c:[p.name],b:1,sz:15});const i=pinfo(p,1);if(i)r.push({c:[i],sz:9});r.push({c:[t],b:1,sz:13},{c:["Fecha: "+fmt(today())],sz:9,line:1});r.forEach((x,i)=>{x.ph=1;if(!i)x.phs=1});return r};
 const pdfSec=t=>[{c:[""],sz:4},{c:[t.toUpperCase()],b:1,sz:10,line:1}];
 const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
@@ -1272,7 +1273,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.37";
+const VERS="2026.12.38";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1454,8 +1455,8 @@ function pdfActaG(p,ids,fe,det){const set=new Set(ids),A=S.animals.filter(a=>set
    ...wrapT(`El trabajador recibe los animales a su entera conformidad y se compromete a cuidarlos, alimentarlos y vacunarlos; a reportar de inmediato al dueño los nacimientos, muertes, pérdidas, enfermedades y cualquier movimiento; y a no vender, trasladar ni entregar animales sin autorización del dueño. El listado de animales con sus aretes forma parte de esta acta como anexo.`,95,10),{c:[""],sz:3},
    ...wrapT(`Las partes firman dos ejemplares del mismo tenor, quedando uno en poder de cada una.`,95,10),
    {need:90},{c:[""],sz:30},{c:["______________________________","______________________________"],x:[40,320]},{c:["Recibí conforme (trabajador)","Entrega (propietario)"],x:[40,320],sz:9},{c:[p.name,own0],x:[40,320],sz:9},{c:["Cédula: "+ced(p.cedula),"Cédula: "+ced(pr.ced)],x:[40,320],sz:9},
-   {brk:1},...pdfHead("Anexo: listado de animales entregados"),{c:[p.name+" · "+A.length+" animales · "+fmt(fe)],sz:9},{c:[""],sz:3}];
-  const xs=[40,88,156,222,255,370,450];
+   {brk:1},...pdfHead("Anexo: listado de animales entregados"),{c:[p.name+" · "+A.length+" animales · "+fmt(fe)],sz:9,ph:1},{c:[""],sz:3}];
+  const xs=[40,86,150,216,249,380,455];
   it.push({c:["Arete","Nombre","Categoría","Sexo","Edad","Dueño","Potrero"],x:xs,b:1,sz:8,line:1});
   [...A].sort((a,b)=>pot(a).localeCompare(pot(b),"es")||own(a).localeCompare(own(b),"es")||String(a.tag).localeCompare(String(b.tag),"es",{numeric:true})).forEach(a=>it.push({c:[a.tag||"S/N",a.name||"",a.cat,sexo(a),edad(a.born)||"",own(a),pot(a)],x:xs,sz:8}));
   it.push({c:["Total: "+A.length+" animales ("+c(A,fem)+" hembras, "+c(A,a=>!fem(a))+" machos)"],b:1,sz:9,line:1},{c:[""],sz:24},{c:["______________________________","______________________________"],x:[40,320]},{c:["Recibí conforme (trabajador)","Entrega (propietario)"],x:[40,320],sz:9});
