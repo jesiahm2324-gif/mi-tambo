@@ -1102,14 +1102,17 @@ function fLiqE(p){const y=+today().slice(0,4),sug=(today()>=y+"-11-30"?y:y-1)+"-
   <label>Salario que le pagás</label><input id="lq_v" inputmode="decimal" value="${p.salary||""}" placeholder="Ej. 6500">
   <label>Cada cuánto se lo pagás</label><select id="lq_f">${Object.entries(LQ_F).map(([k,v])=>`<option value="${k}" ${(p.salFreq||"m")===k?"selected":""}>${v[0]}</option>`).join("")}</select>
   <label>Aguinaldo pagado hasta el día</label><input type="date" id="lq_a" value="${p.agDone||""}"><p class="mu" style="margin:-4px 0 10px">El ciclo del aguinaldo va del 1 de diciembre al 30 de noviembre. Si ya pagaste todos los años anteriores, poné <a href="#" id="lq_sg">${fmt(sug)}</a>. Si no pusiste fecha, se cuenta desde el ingreso.</p>
-  <label>¿Cada cuánto le pagás las prestaciones?</label><select id="lq_pf"><option value="" ${!p.payFreq?"selected":""}>Solo al terminar la relación</option><option value="6" ${p.payFreq==="6"?"selected":""}>Cada 6 meses (cortes 30 jun y 30 nov)</option><option value="d" ${p.payFreq==="d"?"selected":""}>Cada diciembre (corte 30 nov)</option></select><p class="mu" style="margin:-4px 0 10px">Si elegís una opción, la App te avisa cuando toca pagar y calcula el monto de aguinaldo, vacaciones e indemnización.</p>
+  <label>¿Cada cuánto le pagás las prestaciones?</label><select id="lq_pf"><option value="" ${!p.payFreq?"selected":""}>Solo al terminar la relación</option><option value="6" ${p.payFreq==="6"?"selected":""}>Cada 6 meses</option><option value="12" ${p.payFreq==="12"?"selected":""}>Cada 12 meses (anual)</option><option value="d" ${p.payFreq==="d"?"selected":""}>Cada diciembre (corte 30 nov)</option></select>
+  <div id="lq_pfw"><label>Contar los períodos desde</label><input type="date" id="lq_pb" value="${p.payFrom||""}"><p class="mu" style="margin:-4px 0 10px">Elegí la fecha de inicio. Si la dejás vacía se cuenta desde la fecha de ingreso (inicio del contrato). Ej.: ingreso 09/06/2023 y cada 6 meses → cortes 08/12 y 08/06.</p></div>
+  <p class="mu" style="margin:-4px 0 10px">La App te avisa cuando toca pagar y calcula aguinaldo, vacaciones e indemnización.</p>
   <label>Días de vacaciones ya disfrutados o pagados</label><input id="lq_d" inputmode="decimal" value="${p.vacDays||0}"><p class="mu" style="margin:-4px 0 10px">Se acumulan 2.5 días por cada mes trabajado (30 por año).</p>
   <button id="ok">Guardar</button><br><br><button class="s" id="cx">Cancelar</button>`);
-  $("lq_sg").onclick=e=>{e.preventDefault();$("lq_a").value=sug};
+  $("lq_sg").onclick=e=>{e.preventDefault();$("lq_a").value=sug};{const sw=()=>$("lq_pfw").style.display=["6","12"].includes($("lq_pf").value)?"":"none";$("lq_pf").onchange=sw;sw()}
   $("ok").onclick=()=>{const st=$("lq_s").value,v=parseFloat(String($("lq_v").value).replace(",","."));if(!st)return alert("Falta la fecha de ingreso");if(!(v>0))return alert("Falta el salario");const en=$("lq_e").value||"";if(en&&en<st)return alert("El último día de trabajo no puede ser antes de la fecha de ingreso");
-    p.start=st;p.end=en;p.payFreq=$("lq_pf").value;p.salary=v;p.salFreq=$("lq_f").value;p.agDone=$("lq_a").value||"";p.vacDays=Math.max(0,parseFloat(String($("lq_d").value).replace(",","."))||0);save();fLiqD(p)};
+    p.start=st;p.end=en;p.payFreq=$("lq_pf").value;p.payFrom=["6","12"].includes(p.payFreq)?($("lq_pb").value||""):"";p.salary=v;p.salFreq=$("lq_f").value;p.agDone=$("lq_a").value||"";p.vacDays=Math.max(0,parseFloat(String($("lq_d").value).replace(",","."))||0);save();fLiqD(p)};
   $("cx").onclick=()=>liq(p)?fLiqD(p):fLiq()}
-const lqCuts=p=>{const y=+today().slice(0,4),L=[];for(let k=y-1;k<=y+1;k++){if(p.payFreq==="6")L.push(k+"-06-30");L.push(k+"-11-30")}return L.sort()};
+const lqCuts=p=>{const L=[];if(p.payFreq==="6"||p.payFreq==="12"){const n=+p.payFreq,b=p.payFrom||p.start;if(!b)return L;const lim=addD(today(),400);for(let k=1;k<400;k++){const c=addD(addM(b,k*n),-1);if(c>lim)break;L.push(c)}return L}
+  const y=+today().slice(0,4);for(let k=y-1;k<=y+1;k++)L.push(k+"-11-30");return L};
 const lqLast=p=>(p.pays||[]).reduce((m,x)=>x.upto>m?x.upto:m,"");
 function lqSugg(p){const t=today(),l=lqLast(p),c=lqCuts(p).filter(x=>x<=t&&x>l&&x>p.start).pop();let u=c||t;if(p.end&&u>p.end)u=p.end;return u}
 function lqHist(p){const H=p.pays||[];if(!H.length)return "";const last=H[H.length-1].id;return `<div class="card"><div class="b">Pagos de prestaciones registrados</div>${H.map(x=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd);align-items:flex-start"><div><div class="b" style="font-size:14px">${fmt(x.date)} · hasta el ${fmt(x.upto)}</div><div class="mu" style="font-size:12px">${[x.ag>0?"Aguinaldo "+money(x.ag,2):"",x.vac>0?"Vacaciones "+money(x.vac,2)+" ("+x.vacD+" d)":"",x.ind>0?"Indemnización "+money(x.ind,2):""].filter(Boolean).join(" · ")}</div><div style="margin-top:4px"><a href="#" data-pr="${x.id}" onclick="return false">📄 Recibo</a>${x.id===last?' &nbsp; <a href="#" data-pru="'+x.id+'" onclick="return false" style="color:#c0392b">Anular</a>':""}</div></div><b>${money((x.ag||0)+(x.vac||0)+(x.ind||0),2)}</b></div>`).join("")}</div>`}
@@ -1263,7 +1266,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.33";
+const VERS="2026.12.34";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1387,6 +1390,30 @@ function pdfTools(){const T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name
   sharePDF("herramientas-"+today()+".pdf",[...pdfHead("Reporte de herramientas de la finca"),{c:["Herramienta","Tipo","N.º de serie","Cant.","Estado","Responsable","Ubicación"],x,b:1,sz:8,line:1},
     ...(T.length?T.map(t=>({c:[t.name,t.cat+(t.sub?" > "+t.sub:""),t.serie||"-",String(t.qty||1),t.st,t.resp?wname(t.resp):"-",t.loc||"-"],x,sz:8})):[{c:["Sin herramientas registradas"],sz:9}]),
     {c:["Total de ítems: "+T.reduce((a,t)=>a+(t.qty||1),0)+(v?"   ·   Valor estimado: "+money(v):"")],b:1,sz:9}])}
+function fActaH(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name,"es"));
+  if(!T.length)return alert("Primero registrá las herramientas.");if(!W.length)return alert("Primero registrá al trabajador en Liquidación laboral o en Personas.");
+  sheet(`<h1>📝 Acta de entrega de herramientas</h1><p class="mu">Documento con el detalle y precio de cada herramienta, para que el trabajador firme de recibido conforme.</p>
+  <label>Trabajador que recibe</label><select id="ac_w">${W.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+  <label>Fecha de entrega</label><input type="date" id="ac_d" value="${today()}">
+  <label>Herramientas que entregás</label><div id="ac_l">${T.map(t=>`<label class="card" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" data-ac="${t.id}" style="width:auto;margin:0"><span style="flex:1"><b>${esc(t.name)}${t.qty>1?" × "+t.qty:""}</b><br><small class="mu">${t.st}${t.value?" · "+money(t.value)+" c/u":" · sin precio"}${t.resp?" · 👤 "+esc(wname(t.resp)):""}</small></span></label>`).join("")}</div>
+  <div class="row" style="padding:8px 0"><b>Valor total</b><b id="ac_t" style="color:var(--ac)"></b></div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ac_as" style="width:auto;margin:0" checked> Dejarlas asignadas a este trabajador como responsable</label><br>
+  <button id="ok">Generar acta (PDF)</button><br><br><button class="s" id="cx">Cancelar</button>`);
+  const pre=()=>{const w=$("ac_w").value;document.querySelectorAll("[data-ac]").forEach(c=>{const t=S.tools.find(x=>x.id===c.dataset.ac);c.checked=t.resp===w});tot()};
+  const sel=()=>[...document.querySelectorAll("[data-ac]")].filter(c=>c.checked).map(c=>S.tools.find(x=>x.id===c.dataset.ac));
+  const tot=()=>{$("ac_t").textContent=money(sel().reduce((a,t)=>a+(t.value||0)*(t.qty||1),0),2)};
+  $("ac_w").onchange=pre;document.querySelectorAll("[data-ac]").forEach(c=>c.onchange=tot);pre();
+  $("cx").onclick=fTools;
+  $("ok").onclick=()=>{const L=sel();if(!L.length)return alert("Marcá al menos una herramienta");const p=W.find(x=>x.id===$("ac_w").value);if($("ac_as").checked){L.forEach(t=>t.resp=p.id);save()}pdfActaH(p,L,$("ac_d").value||today())}}
+function pdfActaH(p,L,fe){const pr=P(),own=pr.owner||"",ced=x=>x||"__________________",M=v=>money(v,2),x=[40,62,285,325,385,470],tot=L.reduce((a,t)=>a+(t.value||0)*(t.qty||1),0),n=L.reduce((a,t)=>a+(t.qty||1),0);
+  sharePDF("acta-entrega-herramientas-"+String(p.name||"trabajador").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+fe+".pdf",[...pdfHead("ACTA DE ENTREGA DE HERRAMIENTAS"),
+   ...wrapT(`En ${pr.loc||"El Rama"}, el ${fmt(fe)}, ${own||"el empleador"} (cédula n.º ${ced(pr.ced)}), en representación de ${pr.name||"la finca"}, entrega a ${p.name} (cédula n.º ${ced(p.cedula)}) las siguientes herramientas y equipos de trabajo, en el estado y con el valor que se detallan:`,95,10),{c:[""],sz:4},
+   {c:["N.º","Herramienta","Estado","Cant.","Valor unit.","Valor total"],x,b:1,sz:8,line:1},
+   ...L.map((t,i)=>({c:[String(i+1),t.name+(t.serie?" (S/N "+t.serie+")":""),t.st,String(t.qty||1),t.value?M(t.value):"-",t.value?M(t.value*(t.qty||1)):"-"],x,sz:8})),
+   {c:["Total de ítems: "+n+"   ·   Valor total: "+M(tot)],b:1,sz:9,line:1},{c:[""],sz:6},
+   ...wrapT(`Declaro que recibo las herramientas descritas, completas y en el estado indicado, a mi entera conformidad. Me comprometo a usarlas solo para el trabajo de la finca, a cuidarlas, a avisar de inmediato cualquier daño o pérdida, y a devolverlas al terminar mi relación laboral.`,95,10),{c:[""],sz:3},
+   ...wrapT(`Las partes firman dos ejemplares del mismo tenor, quedando uno en poder de cada una.`,95,10),
+   {c:[""],sz:34},{c:["______________________________","______________________________"],x:[40,320]},{c:["Recibí conforme (firma)","Entrega (firma)"],x:[40,320],sz:9},{c:[p.name,own],x:[40,320],sz:9},{c:["Cédula: "+ced(p.cedula),"Cédula: "+ced(pr.ced)],x:[40,320],sz:9}])}
 function printDoc(body,title){const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0";document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>${PCSS}</style></head><body>${body}</body></html>`);d.close();setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),90000)},500)}
 function listDoc(){const A=[...act()].sort((a,b)=>a.tag.localeCompare(b.tag,"es",{numeric:true}));
   return profHtml()+`<h1>Listado de animales · ${fmt(today())}</h1><table><tr><th>Arete</th><th>Nombre</th><th>Categoría</th><th>Sexo</th><th>Edad</th><th>Dueño</th><th>Madre</th><th>Padre</th></tr>${A.map(a=>`<tr><td>${esc(a.tag)}</td><td>${esc(a.name)}</td><td>${a.cat}</td><td>${sexo(a)}</td><td>${edad(a.born)}</td><td>${esc(a.owner)}</td><td>${esc(a.mom)}</td><td>${esc(a.dad)}</td></tr>`).join("")}</table><p><b>Total: ${A.length}</b></p>`}
@@ -1648,8 +1675,8 @@ function fTools(){const T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name,"
   sheet(`<h1>🛠️ Herramientas</h1><p class="mu">${T.length} registros${val?" · valor estimado "+money(val):""}</p>
   <button id="ta">+ Agregar herramienta</button><br><br>
   ${T.map(t=>`<div class="card ${t.st==="En reparación"?"warn":""}" data-tl="${t.id}"><div class="row" style="justify-content:flex-start;gap:10px">${t.photo?`<img class="ph" src="${t.photo}">`:""}<div><div class="b">${esc(t.name)}${t.qty>1?" × "+t.qty:""}</div><div class="mu">${t.serie?"S/N "+esc(t.serie)+" · ":""}${t.cat}${t.sub?" › "+esc(t.sub):""} · ${t.st}${t.loc?" · "+esc(t.loc):""}${t.resp?" · 👤 "+esc(wname(t.resp)):""}</div></div></div></div>`).join("")||'<p class="mu">Todavía no cargaste herramientas.</p>'}
-  <button class="s" id="tpdf">📄 Reporte de herramientas (PDF)</button><br><br><button class="s" id="cx">Cerrar</button>`);
-  $("tpdf").onclick=pdfTools;$("ta").onclick=()=>fTool();$("cx").onclick=()=>{close();render()}}
+  <button class="s" id="tpdf">📄 Reporte de herramientas (PDF)</button><br><br><button class="s" id="tact">📝 Acta de entrega con precios (PDF)</button><br><br><button class="s" id="cx">Cerrar</button>`);
+  $("tpdf").onclick=pdfTools;$("tact").onclick=()=>fActaH();$("ta").onclick=()=>fTool();$("cx").onclick=()=>{close();render()}}
 function fTool(t){t=t||{};let ph=t.photo||"";
   sheet(`<h1>${t.id?"Editar":"Nueva"} herramienta</h1>
   <label>Nombre *</label><input id="t_n" value="${esc(t.name)}">
