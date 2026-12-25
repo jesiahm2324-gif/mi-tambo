@@ -1274,7 +1274,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.42";
+const VERS="2026.12.43";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1398,7 +1398,7 @@ function pdfTools(){const T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name
   sharePDF("herramientas-"+today()+".pdf",[...pdfHead("Reporte de herramientas de la finca"),{c:["Herramienta","Tipo","N.º de serie","Cant.","Estado","Responsable","Ubicación"],x,b:1,sz:8,line:1},
     ...(T.length?T.map(t=>({c:[t.name,t.cat+(t.sub?" > "+t.sub:""),t.serie||"-",String(t.qty||1),t.st,t.resp?wname(t.resp):"-",t.loc||"-"],x,sz:8})):[{c:["Sin herramientas registradas"],sz:9}]),
     {c:["Total de ítems: "+T.reduce((a,t)=>a+(t.qty||1),0)+(v?"   ·   Valor estimado: "+money(v):"")],b:1,sz:9}])}
-function fActaH(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name,"es"));
+function fActaH(){(S.tools||[]).forEach(t=>{if(!t.id){t.id=uid();}});const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),T=[...S.tools].sort((a,b)=>a.name.localeCompare(b.name,"es"));
   if(!T.length)return alert("Primero registrá las herramientas.");if(!W.length)return alert("Primero registrá al trabajador en Liquidación laboral o en Personas.");
   sheet(`<h1>📝 Acta de entrega de herramientas</h1><p class="mu">Documento con el detalle y precio de cada herramienta, para que el trabajador firme de recibido conforme.</p>
   <label>Trabajador que recibe</label><select id="ac_w">${W.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
@@ -1407,12 +1407,12 @@ function fActaH(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),T
   <div class="row" style="padding:8px 0"><b>Valor total</b><b id="ac_t" style="color:var(--ac)"></b></div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ac_as" style="width:auto;margin:0" checked> Dejarlas asignadas a este trabajador como responsable</label><br>
   <button id="ok">Generar acta (PDF)</button><br><br><button class="s" id="cx">Cancelar</button>`);
-  const pre=()=>{const w=$("ac_w").value;document.querySelectorAll("[data-ac]").forEach(c=>{const t=S.tools.find(x=>x.id===c.dataset.ac);c.checked=t.resp===w});tot()};
-  const sel=()=>[...document.querySelectorAll("[data-ac]")].filter(c=>c.checked).map(c=>S.tools.find(x=>x.id===c.dataset.ac));
+  const pre=()=>{const w=$("ac_w").value;document.querySelectorAll("[data-ac]").forEach(c=>{const t=S.tools.find(x=>x.id===c.dataset.ac);c.checked=!!t&&t.resp===w});tot()};
+  const sel=()=>[...document.querySelectorAll("[data-ac]")].filter(c=>c.checked).map(c=>S.tools.find(x=>x.id===c.dataset.ac)).filter(Boolean);
   const tot=()=>{$("ac_t").textContent=money(sel().reduce((a,t)=>a+(t.value||0)*(t.qty||1),0),2)};
-  $("ac_w").onchange=pre;document.querySelectorAll("[data-ac]").forEach(c=>c.onchange=tot);pre();
-  $("cx").onclick=fTools;
-  $("ok").onclick=()=>{const L=sel();if(!L.length)return alert("Marcá al menos una herramienta");const p=W.find(x=>x.id===$("ac_w").value);if($("ac_as").checked){L.forEach(t=>t.resp=p.id);save()}pdfActaH(p,L,$("ac_d").value||today())}}
+  $("cx").onclick=fTools;$("ac_w").onchange=pre;document.querySelectorAll("[data-ac]").forEach(c=>c.onchange=tot);
+  
+  $("ok").onclick=()=>{const L=sel();if(!L.length)return alert("Marcá al menos una herramienta");const p=W.find(x=>x.id===$("ac_w").value);if($("ac_as").checked){L.forEach(t=>t.resp=p.id);save()}pdfActaH(p,L,$("ac_d").value||today())};try{pre()}catch(e){tot()}}
 function pdfActaH(p,L,fe){const pr=P(),own=pr.owner||"",ced=x=>x||"__________________",M=v=>money(v,2),x=[40,62,285,325,385,470],tot=L.reduce((a,t)=>a+(t.value||0)*(t.qty||1),0),n=L.reduce((a,t)=>a+(t.qty||1),0);
   sharePDF("acta-entrega-herramientas-"+String(p.name||"trabajador").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+fe+".pdf",[...pdfHead("ACTA DE ENTREGA DE HERRAMIENTAS"),
    ...wrapT(`En ${pr.loc||"El Rama"}, el ${fmt(fe)}, ${own||"el empleador"} (cédula n.º ${ced(pr.ced)}), en representación de ${pr.name||"la finca"}, entrega a ${p.name} (cédula n.º ${ced(p.cedula)}) las siguientes herramientas y equipos de trabajo, en el estado y con el valor que se detallan:`,95,10),{c:[""],sz:4},
