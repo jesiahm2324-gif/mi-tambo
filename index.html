@@ -1274,7 +1274,7 @@ function showAct(opt){const a=$("act"),L=LIC||{st:"none"},id=devFmt(devId());
   $("act_ok").onclick=async()=>{const v=$("act_t").value.trim(),r=await licCheck(v),e=$("act_e");
     if(r.st==="ok"){const was=L.st==="ok"&&opt;LS("mt_lic",v.replace(/\s+/g,""));LIC=r;a.style.display="none";render();alert(was?"✅ Acceso renovado para "+r.name+(r.exp?"\nAhora tu acceso vence el "+fmt(r.exp)+" ("+r.days+" días)":"\nAhora tu acceso no tiene fecha de vencimiento"):"✅ Acceso activado para "+r.name+(r.exp?"\nVálido hasta el "+fmt(r.exp):"\nSin fecha de vencimiento"));return}
     e.style.display="block";e.textContent=r.st==="dev"?"Este código fue generado para otro teléfono. Enviá el ID que aparece arriba.":r.st==="exp"?"Este código ya venció ("+fmt(r.exp)+"). Pedí uno nuevo.":"Código inválido. Revisá que lo pegaste completo."}}
-const VERS="2026.12.41";
+const VERS="2026.12.42";
 const licCard=()=>{const L=LIC||{};if(L.st!=="ok")return"";return `<div class="card ${L.days!=null&&L.days<=30?"warn":""}"><div class="b">🔑 Acceso activado</div><div class="mu">${esc(L.name)} · ${L.exp?"vence el "+fmt(L.exp)+" ("+L.days+" días)":"sin vencimiento"}</div><div class="mu">ID: ${devFmt(devId())}</div><div class="mu">Versión de la App: <b data-ver>${VERS}</b></div>${S.meta.gb?'<div class="mu">🥛 Control de leche con el comprador: <b>activado</b> · <a data-gboff style="text-decoration:underline">desactivar</a></div>':""}<br><button class="s" id="lic_new">🔄 Verificar mi acceso</button></div>`};
 const licWarn=()=>{const L=LIC||{};return L.st==="ok"&&L.days!=null&&L.days<=30?`<div class="card warn" data-lic><div class="b">⏳ Tu acceso vence ${L.days<=0?"hoy":"en "+L.days+" días"}</div><div class="mu" style="color:inherit;opacity:.9">Fecha: ${fmt(L.exp)}. Tocá para verificar tu renovación › </div></div>`:""};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIC&&LIC.st==="ok"){await licInit();if(LIC.st!=="ok"){const n=await Promise.race([renCheck(),new Promise(r=>setTimeout(()=>r(null),4000))]);if(n){render();alert(renMsg(n))}else showAct()}else{render();renBg()}}});
@@ -1423,6 +1423,8 @@ function pdfActaH(p,L,fe){const pr=P(),own=pr.owner||"",ced=x=>x||"_____________
    ...wrapT(`Las partes firman dos ejemplares del mismo tenor, quedando uno en poder de cada una.`,95,10),
    {c:[""],sz:34},{c:["______________________________","______________________________"],x:[40,320]},{c:["Recibí conforme (firma)","Entrega (firma)"],x:[40,320],sz:9},{c:[p.name,own],x:[40,320],sz:9},{c:["Cédula: "+ced(p.cedula),"Cédula: "+ced(pr.ced)],x:[40,320],sz:9}])}
 function fActaG(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),A=act(),E=(S.eq||[]).filter(e=>e.st!=="baja");
+  {let ch=0;W.forEach(p=>{if(p.actas&&p.actas.length){const x=[...p.actas].sort((a,b)=>b.date.localeCompare(a.date))[0],cp=a=>({tag:a.tag,name:a.name,cat:a.cat,owner:a.owner,pot:a.pot,kind:a.kind,color:a.color,ed:edad(a.born)||""}),pr=P(),st=new Set(x.ids),qs=new Set(x.eqids||[]);
+    if(!p.acta)p.acta={id:x.id,date:x.date,det:x.det,snap:{A:S.animals.filter(a=>st.has(a.id)).map(cp),Q:(S.eq||[]).filter(e=>qs.has(e.id)).map(cp),pr:{loc:pr.loc,name:pr.name,owner:pr.owner,ced:pr.ced},w:{name:p.name,cedula:p.cedula}}};delete p.actas;ch=1}});if(ch)save()}
   if(!W.length)return alert("Primero registrá al trabajador en Liquidación laboral o en Personas.");if(!A.length&&!E.length)return alert("No hay animales activos.");
   const pots=[...new Set([...A,...E].map(a=>a.pot||"Sin potrero"))].sort((a,b)=>a.localeCompare(b,"es")),own=a=>a.owner||"Sin dueño",cn=(L)=>L.filter(a=>sexo(a)==="Hembra").length+" H · "+L.filter(a=>sexo(a)==="Macho").length+" M";
   sheet(`<h1>📝 Acta de entrega de la ganadería</h1><p class="mu">Se entrega todo el ganado que hoy hay en cada potrero que marques. Podés desmarcar un dueño dentro de un potrero.</p>
@@ -1434,7 +1436,7 @@ function fActaG(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),A
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ag_c" style="width:auto;margin:0" checked> Incluir detalle por categoría</label>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ag_s" style="width:auto;margin:0" checked> Guardar el acta en la ficha del trabajador</label><br>
   <button id="ok">Generar acta (PDF)</button>
-  ${(()=>{const H=W.flatMap(p=>(p.actas||[]).map(x=>({p,x}))).sort((a,b)=>b.x.date.localeCompare(a.x.date));return H.length?`<div class="card" style="margin-top:12px"><div class="b">Actas anteriores</div>${H.map(({p,x})=>`<div class="row" style="padding:6px 0"><span>${fmt(x.date)} · ${esc(p.name)}<br><small class="mu">${x.ids.length} animales${(x.eqids||[]).length?" + "+x.eqids.length+" bestias":""}</small></span><a href="#" data-agr="${x.id}" onclick="return false">📄 Ver</a></div>`).join("")}</div>`:""})()}
+  ${(()=>{const H=W.filter(p=>p.acta).map(p=>({p,x:p.acta}));return H.length?`<div class="card" style="margin-top:12px"><div class="b">Acta vigente</div>${H.map(({p,x})=>`<div class="row" style="padding:6px 0"><span>${fmt(x.date)} · ${esc(p.name)}<br><small class="mu">${x.snap.A.length} animales${x.snap.Q.length?" + "+x.snap.Q.length+" bestias":""}</small></span><span><a href="#" data-agr="${p.id}" onclick="return false">📄 Ver</a> &nbsp; <a href="#" data-agd="${p.id}" onclick="return false" style="color:var(--rd,#c0392b)">🗑 Eliminar</a></span></div>`).join("")}</div>`:""})()}
   <br><button class="s" id="cx">Cancelar</button>`);
   const onS=()=>new Set([...document.querySelectorAll("[data-ago]:checked")].map(c=>pots[+c.dataset.ago]+"|"+c.dataset.o));
   const sel=()=>{const on=onS();return A.filter(a=>on.has((a.pot||"Sin potrero")+"|"+own(a)))},selE=()=>{const on=onS();return E.filter(a=>on.has((a.pot||"Sin potrero")+"|eq:"+own(a)))};
@@ -1442,11 +1444,15 @@ function fActaG(){const W=(S.meta.people||[]).filter(p=>p.kind==="Trabajador"),A
   document.querySelectorAll("[data-agp]").forEach(c=>c.onchange=()=>{document.querySelectorAll('[data-ago="'+c.dataset.agp+'"]').forEach(o=>o.checked=c.checked);tot()});
   document.querySelectorAll("[data-ago]").forEach(c=>c.onchange=()=>{const i=c.dataset.ago,all=[...document.querySelectorAll('[data-ago="'+i+'"]')];document.querySelector('[data-agp="'+i+'"]').checked=all.every(x=>x.checked);tot()});
   $("ag_all").onclick=()=>{const v=![...document.querySelectorAll("[data-ago]")].every(x=>x.checked);document.querySelectorAll("[data-agp],[data-ago]").forEach(c=>c.checked=v);tot()};
-  document.querySelectorAll("[data-agr]").forEach(b=>b.onclick=()=>{for(const p of W){const x=(p.actas||[]).find(z=>z.id===b.dataset.agr);if(x)return pdfActaG(p,x.ids,x.date,x.det,x.eqids)}});
+  document.querySelectorAll("[data-agr]").forEach(b=>b.onclick=()=>{const p=W.find(z=>z.id===b.dataset.agr);if(p&&p.acta)pdfActaG(p,0,p.acta.date,p.acta.det,0,p.acta.snap)});
+  document.querySelectorAll("[data-agd]").forEach(b=>b.onclick=()=>{const p=W.find(z=>z.id===b.dataset.agd);if(p&&confirm("¿Eliminar el acta vigente de "+p.name+"?")){delete p.acta;save();fActaG()}});
   $("cx").onclick=close;tot();
   $("ok").onclick=()=>{const L=sel(),Q=selE();if(!L.length&&!Q.length)return alert("Marcá al menos un potrero o dueño");const p=W.find(x=>x.id===$("ag_w").value),fe=$("ag_d").value||today(),det=$("ag_c").checked,ids=L.map(a=>a.id),eqids=Q.map(a=>a.id);
-    if($("ag_s").checked){p.actas=[...(p.actas||[]),{id:uid(),date:fe,ids,eqids,det}];save()}pdfActaG(p,ids,fe,det,eqids)}}
-function pdfActaG(p,ids,fe,det,eqids){const set=new Set(ids),A=S.animals.filter(a=>set.has(a.id)),qs=new Set(eqids||[]),Q=(S.eq||[]).filter(e=>qs.has(e.id)),pr=P(),own0=pr.owner||"",ced=x=>x||"__________________",own=a=>a.owner||"Sin dueño",pot=a=>a.pot||"Sin potrero",fem=a=>sexo(a)==="Hembra",c=(L,f)=>L.filter(f).length,x4=[40,300,375,450],
+    if($("ag_s").checked){if(p.acta&&!confirm("Ya existe un acta de "+p.name+" ("+fmt(p.acta.date)+").\n¿Reemplazarla por la nueva?"))return;
+      const pr=P(),cp=a=>({tag:a.tag,name:a.name,cat:a.cat,owner:a.owner,pot:a.pot,kind:a.kind,color:a.color,ed:edad(a.born)||""});
+      p.acta={id:uid(),date:fe,det,snap:{A:L.map(cp),Q:Q.map(cp),pr:{loc:pr.loc,name:pr.name,owner:pr.owner,ced:pr.ced},w:{name:p.name,cedula:p.cedula}}};delete p.actas;save();pdfActaG(p,0,fe,det,0,p.acta.snap);return}
+    pdfActaG(p,ids,fe,det,eqids)}}
+function pdfActaG(p,ids,fe,det,eqids,snap){const set=new Set(ids||[]),A=snap?snap.A:S.animals.filter(a=>set.has(a.id)),qs=new Set(eqids||[]),Q=snap?snap.Q:(S.eq||[]).filter(e=>qs.has(e.id)),pr=snap?snap.pr:P();if(snap)p=Object.assign({},p,snap.w);const ED=a=>a.ed!==undefined?a.ed:edad(a.born),own0=pr.owner||"",ced=x=>x||"__________________",own=a=>a.owner||"Sin dueño",pot=a=>a.pot||"Sin potrero",fem=a=>sexo(a)==="Hembra",c=(L,f)=>L.filter(f).length,x4=[40,300,375,450],
    owners=[...new Set(A.map(own))].sort((a,b)=>a.localeCompare(b,"es")),T=(l,L,o)=>Object.assign({c:[l,String(c(L,fem)),String(c(L,a=>!fem(a))),String(L.length)],x:x4,sz:9},o||{});
   const rows=[];owners.forEach(o=>{const L=A.filter(a=>own(a)===o);rows.push(T(o,L,{b:1}));[...new Set(L.map(pot))].sort((a,b)=>a.localeCompare(b,"es")).forEach(pt=>rows.push(T("     "+pt,L.filter(a=>pot(a)===pt),{sz:8})))});
   const isMu=e=>/^mul/i.test(e.kind),isCa=e=>/^(caballo|yegua|potro|potra)/i.test(e.kind),EQ=(l,L,o)=>Object.assign({c:[l,String(L.filter(isCa).length),String(L.filter(isMu).length),String(L.length)],x:x4,sz:9},o||{}),eqRows=[];
@@ -1464,10 +1470,10 @@ function pdfActaG(p,ids,fe,det,eqids){const set=new Set(ids),A=S.animals.filter(
    {brk:1},...pdfHead("Anexo: listado de animales entregados"),{c:[p.name+" · "+(A.length+Q.length)+" animales · "+fmt(fe)],sz:9,ph:1},{c:[""],sz:3}];
   const xs=[40,86,150,216,249,380,455];
   it.push({c:["Arete","Nombre","Categoría","Sexo","Edad","Dueño","Potrero"],x:xs,b:1,sz:8,line:1});
-  [...A].sort((a,b)=>pot(a).localeCompare(pot(b),"es")||own(a).localeCompare(own(b),"es")||String(a.tag).localeCompare(String(b.tag),"es",{numeric:true})).forEach(a=>it.push({c:[a.tag||"S/N",a.name||"",a.cat,sexo(a),edad(a.born)||"",own(a),pot(a)],x:xs,sz:8}));
+  [...A].sort((a,b)=>pot(a).localeCompare(pot(b),"es")||own(a).localeCompare(own(b),"es")||String(a.tag).localeCompare(String(b.tag),"es",{numeric:true})).forEach(a=>it.push({c:[a.tag||"S/N",a.name||"",a.cat,sexo(a),ED(a)||"",own(a),pot(a)],x:xs,sz:8}));
   if(A.length)it.push({c:["Total ganado: "+A.length+" animales ("+c(A,fem)+" hembras, "+c(A,a=>!fem(a))+" machos)"],b:1,sz:9,line:1});
   if(Q.length){const xe=[40,130,185,270,380,455];it.push({c:[""],sz:8},{c:["Bestia mular y caballar"],b:1,sz:10},{c:["Nombre","Tipo","Color / señas","Edad","Dueño","Potrero"],x:xe,b:1,sz:8,line:1});
-    [...Q].sort((a,b)=>pot(a).localeCompare(pot(b),"es")||own(a).localeCompare(own(b),"es")||String(a.name).localeCompare(String(b.name),"es")).forEach(e=>it.push({c:[e.name||"",e.kind,e.color||"",edad(e.born)||"",own(e),pot(e)],x:xe,sz:8}));
+    [...Q].sort((a,b)=>pot(a).localeCompare(pot(b),"es")||own(a).localeCompare(own(b),"es")||String(a.name).localeCompare(String(b.name),"es")).forEach(e=>it.push({c:[e.name||"",e.kind,e.color||"",ED(e)||"",own(e),pot(e)],x:xe,sz:8}));
     it.push({c:["Total bestias: "+Q.length+" ("+Q.filter(isCa).length+" caballar, "+Q.filter(isMu).length+" mular)"],b:1,sz:9,line:1})}
   it.push({c:[""],sz:24},{c:["______________________________","______________________________"],x:[40,320]},{c:["Recibí conforme (trabajador)","Entrega (propietario)"],x:[40,320],sz:9});
   sharePDF("acta-entrega-ganaderia-"+String(p.name||"trabajador").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+fe+".pdf",it)}
